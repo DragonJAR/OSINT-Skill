@@ -214,10 +214,11 @@ for file in "${ALL_FILES[@]}"; do
       if (parts[1] ~ /^[0-9]+$/) print parts[1]
     }' "$file" >> "$TMPDIR_LINT/h2_ints"
 done
-# numeric+unique sort (-n so "54" follows "9" under LC_ALL=C string ordering)
+# Lexicographic and numeric+unique sorts of the integer sequence.
 sort -u "$TMPDIR_LINT/h2_ints" -o "$TMPDIR_LINT/h2_ints_lex"
+sort -un "$TMPDIR_LINT/h2_ints" -o "$TMPDIR_LINT/h2_ints_num"
 
-# Duplicates on the full number
+# Duplicates on the full number (lex order is fine here)
 sort "$TMPDIR_LINT/headings" | awk -F'\t' '{print $2}' | sort | uniq -d > "$TMPDIR_LINT/dup_nums"
 while IFS= read -r d; do
   [[ -z "$d" ]] && continue
@@ -225,15 +226,16 @@ while IFS= read -r d; do
   awk -F'\t' -v D="$d" '$2 == D {print "         - " $1}' "$TMPDIR_LINT/headings" | sort -u
 done < "$TMPDIR_LINT/dup_nums"
 
-# Gaps in the H2-H4 integer sequence (0..max)
-sort -un "$TMPDIR_LINT/h2_ints" -o "$TMPDIR_LINT/h2_ints_num"
+# Gaps in the H2-H4 integer sequence (0..max). comm requires both inputs
+# to be in the same sort order; we use numeric order so "10" does not sort
+# before "9".
 MAXH2=$(tail -1 "$TMPDIR_LINT/h2_ints_num")
 if [[ -z "$MAXH2" ]]; then
-  medium "no numbered H2 sections found in any file"
+  medium "no numbered headings (H2-H4) found in any file"
 else
-  seq 0 "$MAXH2" > "$TMPDIR_LINT/expected_ints"
-  MISSING=$(comm -23 "$TMPDIR_LINT/expected_ints" "$TMPDIR_LINT/h2_ints_lex" | head -12 | tr '\n' ' ' | sed 's/ *$//')
-  MISSING_COUNT=$(comm -23 "$TMPDIR_LINT/expected_ints" "$TMPDIR_LINT/h2_ints_lex" | wc -l | tr -d ' ')
+  seq 0 "$MAXH2" | sort -n > "$TMPDIR_LINT/expected_ints"
+  MISSING=$(comm -23 "$TMPDIR_LINT/expected_ints" "$TMPDIR_LINT/h2_ints_num" | head -12 | tr '\n' ' ' | sed 's/ *$//')
+  MISSING_COUNT=$(comm -23 "$TMPDIR_LINT/expected_ints" "$TMPDIR_LINT/h2_ints_num" | wc -l | tr -d ' ')
   if [[ $MISSING_COUNT -gt 0 ]]; then
     high "H2 section-number gaps in the global namespace ($MISSING_COUNT missing in 0..$MAXH2): §$MISSING${MISSING_COUNT:+ ...}"
   else

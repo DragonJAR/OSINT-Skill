@@ -9,7 +9,7 @@ Establish ground truth of who/what the target is.
 - DNS records (A/AAAA/MX/TXT/NS/SOA/CAA)
 - Certificate Transparency history (crt.sh, Censys)
 - Hints: 40 TXT verification token patterns mapping to SaaS products (see references/wordlists.md)
-- **DomainDetails.com** — historical WHOIS showing past ownership and registrar changes (where RDAP lacks history)
+- **DomainTools** — historical WHOIS showing past ownership and registrar changes (where RDAP lacks history)
 
 ### Stage 2 - Asset Expansion
 Discover everything belonging to the target.
@@ -18,7 +18,6 @@ Discover everything belonging to the target.
 - Cloud bucket permutations (6 prefixes x 15 suffixes per provider - see references/wordlists.md)
 - Typosquat generation (dnstwist variants, resolve, RDAP)
 - Wayback CDX archive endpoints
-- **archive.today** (archive.today) — independent web archiving, capture pages that Wayback misses, advanced URL pattern search
 - Mobile app discovery (Android: google-play-scraper; iOS: iTunes Search API)
 - DNS deep walking (NSEC, AXFR opportunism)
 - LinkedIn employee enumeration, email-pattern derivation
@@ -27,7 +26,6 @@ Discover everything belonging to the target.
 Add depth to discovered assets.
 - Port + service detection (Shodan InternetDB free, naabu/masscan if authorized; also FOFA, ZoomEye, Criminal IP, Netlas.io for broader coverage)
 - TLS handshakes (cert chain, JARM, favicon mmh3 hash)
-- JA4+ TLS fingerprinting (see `wordlists.md` JA4+ reference)
 - Web tech detection (httpx with ~600 signatures; WhatWeb for CMS/framework/plugin identification; LeakIX for exposed data/files)
 - WAF/CDN inference, origin discovery (see Section 15)
 - Security header audit
@@ -41,7 +39,6 @@ Add depth to discovered assets.
 - Vendor product fingerprinting (22 vendors - see references/wordlists.md)
 - Container/CI-CD/cloud-native exposure check
 - Job posting harvest for tech-stack inference
-- Supply chain exposure check (npm/PyPI packages, typosquat detection, dependency confusion — see Section 35)
 
 ### Stage 4 - Exposure Analysis
 Convert assets into findings.
@@ -60,7 +57,7 @@ Make the work usable.
 - Bug bounty submission (if applicable)
 
 ### Pipeline Priority (highest signal density first)
-1. Breaches (HudsonRock Cavalier + HIBP + DeHashed)
+1. Breaches (HudsonRock Cavalier + HIBP + DeHashed + IntelX)
 2. GitHub recon (code-search dorks)
 3. Nuclei misconfig sweep
 4. Cloud buckets
@@ -73,7 +70,7 @@ Make the work usable.
 11. ASN + reverse DNS
 12. RDAP/WHOIS
 13. archive.today captures
-14. Typosquat
+—
 15. Security headers
 16. Supply chain (package registries, typosquat)
 
@@ -97,7 +94,7 @@ Make the work usable.
 
 ## 8. Asset Graph Discipline
 
-### Asset Types (expanded to 35)
+### Asset Types (38)
 | Category | Types |
 |---|---|
 | DNS/Network | domain, subdomain, ip, netblock, asn, ipv6_subnet |
@@ -132,7 +129,7 @@ RESOLVES_TO, HOSTED_ON, IN_NETBLOCK, BELONGS_TO_ASN, LISTED_IN_CERT, OWNED_BY, A
 
 ### Web Archival (Advanced Techniques)
 - **archive.today** (archive.today) — independent archiving service, captures pages Wayback misses, URL pattern search
-- **PageStash** (pagestash.io) — modern web archival tool for OSINT investigations
+- **PageStash** (pagestash.app) — modern web archival tool for OSINT investigations
 - **Wayback CDX API advanced**: wildcard search (`*`), date range filtering, MIME type filtering, status code filtering, collapse deduplication
 - **EBU Spotlight Archival Guide** (spotlight.ebu.ch) — advanced Wayback Machine techniques for journalists/investigators
 - **Technique**: When investigating a target, archive ALL discovered pages immediately using both archive.today and Wayback — services disappear frequently
@@ -155,7 +152,7 @@ Many free APIs return JSON. Use `web_scrape` to hit the endpoint and parse the r
 
 | API | URL Pattern | Returns | web_scrape Notes |
 |---|---|---|---|
-| Shodan InternetDB | `https://internetdb.shodan.io/{IP}` | JSON: ports, vulns, banners | Parse JSON from page content |
+| Shodan InternetDB | `https://internetdb.shodan.io/{IP}` | JSON: ports, hostnames, CPEs, vulns (NO banners) | Parse JSON from page content |
 | ip-api.com | `http://ip-api.com/json/{IP}?fields=status,message,country,regionName,city,zip,lat,lon,timezone,isp,org,as` | JSON: geolocation | Free tier, 45 req/min |
 | RDAP | `https://rdap.org/domain/{DOMAIN}` | JSON: registration data | Parse JSON response |
 | RDAP IP | `https://rdap.org/ip/{IP}` | JSON: IP registration | Parse JSON response |

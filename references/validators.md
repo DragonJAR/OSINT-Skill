@@ -82,7 +82,7 @@ curl -s -o /dev/null -w "%{http_code}" \
 - 200 = valid, 401 = invalid
 - Detectability: LOW
 - Returns: model list
-- Note: Project keys require Organization header. Legacy keys (sk-...) work without it.
+- Note: Project-scoped keys (`sk-proj-...`) work without the Organization header; legacy multi-org keys (`sk-...`) require `OpenAI-Organization`.
 
 ### npm Token
 ```bash
@@ -104,14 +104,16 @@ curl -s -o /dev/null -w "%{http_code}" \
 - Detectability: MEDIUM
 - Returns: account ID, display name
 
-### DataDog API + APP Key
+### DataDog API Key (+ APP Key via authenticated request)
 ```bash
 curl -s -o /dev/null -w "%{http_code}" \
   -H "DD-API-KEY: xxx" \
-  -H "DD-APPLICATION-KEY: yyy" \
   https://api.datadoghq.com/api/v1/validate
 ```
-- 200 + valid:true = valid
+- 200 + `valid:true` = API key valid (`/api/v1/validate` checks ONLY `DD-API-KEY`)
+- To verify the APP key too, hit any application-key-scoped endpoint, e.g.:
+  `curl -s -H "DD-API-KEY: xxx" -H "DD-APPLICATION-KEY: yyy" https://api.datadoghq.com/api/v1/monitor`
+- 403 with app-key error = API key valid but APP key invalid
 - Detectability: LOW
 - Returns: validation status
 
@@ -198,8 +200,10 @@ curl -s -o /dev/null -w "%{http_code}" \
 5. `none` algorithm bypass check
 6. Verify signature if RS256 (check key exposure)
 
-### GitHub Actions Token (GITHUB_TOKEN) — CI Context Only
-If a GITHUB_TOKEN is found in CI/CD logs, validate scope:
+### Leaked CI Token (GITHUB_TOKEN / PAT) — CI Context Only
+Actions' built-in `GITHUB_TOKEN` cannot be probed externally (it is injected per-run and
+revoked after the job). If a developer PAT (`ghp_...`/`github_pat_...`) leaks into CI logs,
+validate it like any other token:
 ```bash
 curl -s -H "Authorization: token ghp_..." \
   -H "Accept: application/vnd.github+json" \
@@ -210,13 +214,17 @@ curl -s -H "Authorization: token ghp_..." \
 - Detectability: LOW (if in CI context), MEDIUM (if used externally)
 
 ### npm Organization Enumeration
-After npm token validation, enumerate accessible packages:
+`GET https://registry.npmjs.org/-/orgs` returns **405** — the org list API is not public.
+Use instead:
 ```bash
-curl -s -H "Authorization: Bearer npm_..." \
-  https://registry.npmjs.org/-/orgs
+# (a) Org existence + members via the public website
+curl -s -o /dev/null -w "%{http_code}" https://www.npmjs.com/org/{orgname}
+
+# (b) Local CLI with a token (reads the user's org memberships)
+npm org ls
 ```
-- List organizations the token has access to
-- Then enumerate packages per organization
+- 200 on (a) = org exists; then enumerate its packages via
+  `https://registry.npmjs.org/-/user/{orgname}/package` (needs auth) or the org's public package list
 
 ## Validator Output Schema
 ```json

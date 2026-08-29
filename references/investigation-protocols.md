@@ -422,7 +422,7 @@ Multiple AI agents on same investigation. Advanced — most investigations use s
 ### 52.4 Constraints
 
 - Max 3 agents per investigation
-- Each agent runs §0.0 independently
+- Each agent runs Steps 0.1–0.5 independently
 - Merge only at Phase 4 (Reporting) — no intermediate sharing
 - Disagreement → downgrade by one level + flag for human review
 
