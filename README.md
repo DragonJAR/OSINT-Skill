@@ -2,8 +2,6 @@
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-2.3.0-green.svg)](SKILL.md)
-[![Skill iOS](https://img.shields.io/badge/iOS-Pentesting%20Skill-3DDC84.svg)](https://github.com/DragonJAR/iOS-Pentesting-Skill)
-[![Skill Android](https://img.shields.io/badge/Skill-Android%20Pentesting-3DDC84.svg)](https://github.com/DragonJAR/Android-Pentesting-Skill)
 [![Author](https://img.shields.io/badge/author-DragonJAR%20SAS-orange.svg)](https://www.DragonJAR.org)
 [![Español](https://img.shields.io/badge/read%20in-Espa%C3%B1ol-blue.svg)](README.es.md)
 
@@ -393,7 +391,6 @@ This skill aligns with:
 - **CVSS 4.0** — Common Vulnerability Scoring System (used in bug-bounty reports)
 - **CISA KEV + EPSS** — Vulnerability prioritization with exploitation evidence
 - **Anthropic Agent Skills spec** — SKILL.md frontmatter (name, description, metadata), folder-name identity
-- **Anthropic Skills Authoring Guide** — Progressive disclosure, DRY, byte-exact mirror enforcement
 
 ## 🔐 OPSEC & Ethics
 
