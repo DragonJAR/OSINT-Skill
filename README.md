@@ -65,3 +65,5 @@ OSINT-Skill/
 Apache License 2.0.
 
 **Jaime Restrepo — DragonJAR** — [DragonJAR.org](https://www.DragonJAR.org)
+
+[Experts in IT security services, proactive validation, and offensive security.](https://www.dragonjar.org/servicios-de-seguridad-informatica)
