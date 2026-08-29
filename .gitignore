@@ -9,3 +9,5 @@ __pycache__/
 osint-lint.*/
 .env
 .env.local
+
+ignorar/
