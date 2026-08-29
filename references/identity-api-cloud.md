@@ -51,14 +51,14 @@ ICANN sunsetted WHOIS for gTLDs on January 28, 2025. RDAP (RFC 9082/9083) is now
 - **Structured JSON output**: registrant, dates, nameservers, status codes (unlike free-text WHOIS)
 - **Bootstrap registry**: `https://data.iana.org/rdap/dns.json` — maps TLDs to RDAP servers
 - **ccTLD exception**: Some ccTLDs still support WHOIS — use as fallback only
-- **DomainDetails.com**: historical registration data when RDAP lacks history
+- **Whoisology** (whoisology.com): historical registration archives when RDAP lacks history
 - **CaptainDNS RDAP Guide**: complete reference for the WHOIS-to-RDAP transition
 
 ### 9.5 Browser Fingerprinting & Privacy Investigation
 - **BrowserLeaks** (browserleaks.com) — comprehensive fingerprint testing: Canvas, WebGL, Audio, Font, Battery, Bluetooth, WebRTC
 - **Cover Your Tracks** (EFF) — test browser fingerprint and trackability
 - **CreepJS** — detects canvas spoofing, browser inconsistencies, fingerprint manipulation
-- **AMIunique** — academic research project for fingerprint taxonomy analysis
+- **amIUnique** (amiunique.org) — academic research project for fingerprint taxonomy analysis
 - **FingerprintJS** (GitHub, open-source) — browser fingerprinting library for understanding techniques
 - **Authentic8 Silo** — isolated browser environment preventing investigator fingerprint detection
 
@@ -146,7 +146,7 @@ Thresholds: >=90 CRITICAL, 70-89 HIGH, 50-69 MEDIUM, 25-49 LOW, <25 INFO.
 - Severity: listable=CRITICAL, readable=HIGH, private=INFO
 
 ### Cloud-Native Service Fingerprints
-19 providers: AWS Lambda/AppRunner/APIGW/CloudFront, GCP Cloud Run/Functions/AppEngine, Azure Functions/ContainerApps, Vercel, Netlify, Cloudflare Workers/Pages, Heroku, Render, Fly.io, Railway, DigitalOcean App Platform.
+20 providers: AWS Lambda/AppRunner/APIGW/CloudFront/Amplify ({id}.amplifyapp.com), GCP Cloud Run/Functions/AppEngine, Azure Functions/ContainerApps/Static Web Apps ({name}.azurestaticapps.net), Vercel, Netlify, Cloudflare Workers/Pages, Heroku, Render, Fly.io, Railway, DigitalOcean App Platform.
 
 ### Container & Kubernetes
 - 10 targets: Docker API (2375/2376), K8s API (6443), Dashboard, kubelet (10250), etcd (2379), kube-proxy (10256), kube-controller (10257), kube-scheduler (10259), cAdvisor (4194), Helm Tiller (44134)

@@ -413,7 +413,7 @@ At the end of EVERY investigation, the agent MUST generate a structured JSON res
       "domain": "example.com",
       "block_type": "CAPTCHA|CLOUDFLARE|403|429|503|JS_CHALLENGE",
       "attempts": 2,
-      "fallback_used": "Google cache dork"
+      "fallback_used": "archive.today"
     }
   ],
   "investigation_notes": [

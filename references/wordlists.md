@@ -246,7 +246,7 @@ mail, smtp, send, mandrill, sendgrid, amazonses, salesforce, zoho
 | Cisco ASA | /+CSCOE+/logon.html | CVE-2018-0296, CVE-2020-3452 |
 | Pulse Secure | /dana-na/auth/url_default/welcome.cgi | CVE-2019-11510, CVE-2021-22893 |
 | FortiGate | /remote/logincheck | CVE-2018-13379, CVE-2021-22123 |
-| PaloAlto GlobalProtect | /global-protect/login.esp | CVE-2017-10085, CVE-2019-1579 |
+| PaloAlto GlobalProtect | /global-protect/login.esp | CVE-2017-15944, CVE-2019-1579 |
 | VMware Horizon | /portal/webclient/index.html | CVE-2019-5590, CVE-2021-21985 |
 | VMware vCenter | /ui/ | CVE-2021-21972, CVE-2021-21985 |
 | MS Exchange OWA | /owa/auth/logon.aspx | CVE-2021-26855, ProxyShell |
@@ -482,7 +482,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 | `"email@example.com" site:linkedin.com OR site:github.com` | Professional platforms | Google |
 | `"email@example.com" site:x.com OR site:reddit.com` | Social media mentions | Google |
 | `"user" "@domain.com"` | Alternative format — separates user from domain | Google |
-| `"email@example.com" site:pastebin.com OR site:github.com/gist` | Paste sites and gists | Google |
+| `"email@example.com" site:pastebin.com OR site:gist.github.com` | Paste sites and gists | Google |
 | `"email@example.com" site:gravatar.com` | Profile photo lookup | Google |
 
 **Person Investigation — Multi-Language Query Templates:**
@@ -503,7 +503,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 | Arabic | `"الاسم الأول الأخير" "الشركة" OR "الجامعة"` | Context-bound Arabic |
 | Russian | `"Имя Фамилия" "Компания" OR "Университет"` | Context-bound Russian |
 | Chinese | `"名字 姓" "公司" OR "大学"` | Context-bound Chinese |
-| Japanese | `"名字 名字" "会社" OR "大学"` | Context-bound Japanese |
+| Japanese | `"姓 名" "会社" OR "大学"` | Context-bound Japanese |
 | Hindi | `"पहला-नाम अंतिम-नाम" "कंपनी" OR "विश्वविद्यालय"` | Context-bound Hindi |
 
 **Organization Recon — Multi-Language Dorks:**

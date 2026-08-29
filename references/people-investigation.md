@@ -343,7 +343,7 @@ Verify employment history and professional credentials:
 - **Professional association directories**: Bar associations, medical boards, engineering councils
 - **Certification verification** (see Section 18.10 for URLs): CompTIA, Cisco, AWS, Microsoft, Google Cloud, PMP, CISSP, CISM
 - **Continuing education records**: Webinars, conference attendance, CPE credits
-- **Conference speaking history**: Lanyrd, Sessionize, conference archives, YouTube conference channels
+- **Conference speaking history**: Sessionize, conference archives, YouTube conference channels
 - **Published bylines**: Articles in industry publications with company affiliation
 
 ### 34.5 Government & Public Records
@@ -665,7 +665,7 @@ Beyond the timeline reconstruction in Section 34.8, these specific patterns indi
 
 ## Native-Only Playbooks for Person Investigation
 
-### Quick Playbook (§40 Quick depth budget: 10 queries — max 8 web_search + 3 web_scrape)
+### Quick Playbook (§40 Quick depth budget: 10 queries — max 7 web_search + 3 web_scrape)
 
 When the agent has ONLY `web_search` + `web_scrape` (no http_request, no MCP, no code_exec):
 
@@ -967,7 +967,7 @@ FOR EACH relationship:
 - **LinkedIn**: Cross-reference all board members for shared connections, previous co-boards
 - **SEC EDGAR**: Form DEF 14A lists all directors with compensation, tenure, other board seats
 - **OpenCorporates**: Search each director's name for other directorships
-- **Conference speaking**: Board members often speak at industry events — search YouTube, SlideShare, Lanyrd
+- **Conference speaking**: Board members often speak at industry events — search YouTube, SlideShare, Sessionize
 
 **Proxy Director Detection:**
 - A "proxy director" is a person who sits on many boards, often in unrelated industries — they may not exercise real oversight

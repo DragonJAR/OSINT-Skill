@@ -200,13 +200,13 @@ AI agents frequently hallucinate temporal relationships — presenting historica
 
 ## §46. Adversarial Target Detection Protocol
 
-### 46.1 Adversarial Signals
+### §46.1 Adversarial Signals
 
 | Signal | Description | Severity |
 |---|---|---|
 | Inconsistent digital presence | Claims X on LinkedIn, Y on Twitter, Z on GitHub with no common thread | HIGH |
 | Burner accounts | Created <6 months, minimal activity, generic content | HIGH |
-| Confederate network | Multiple profiles referencing each other with no external corroboration | HIGH |
+| Coordinated network | Multiple profiles referencing each other with no external corroboration | HIGH |
 | Honey profile | Too-clean data, no social trail, no historical records | MEDIUM |
 | Forged metadata | EXIF stripped/manipulated; timestamps don't match claimed locations | MEDIUM |
 | Planted leads | Fake commit histories; backdated blog posts | HIGH |
@@ -227,7 +227,7 @@ AI agents frequently hallucinate temporal relationships — presenting historica
 - Check account creation dates vs claimed history
 - Verify domain registration dates against claimed company founding
 - Plot commit/activity timelines — look for batch-creation patterns
-- Cross-check breach data: pre-2020 breach appearance = likely real person; absence = suspicious
+- Cross-check breach data: a pre-2020 breach appearance supports authenticity; absence is inconclusive (many real people have no breach exposure)
 - Verify academic credentials against university databases (not just LinkedIn)
 
 ---
@@ -236,7 +236,7 @@ AI agents frequently hallucinate temporal relationships — presenting historica
 
 NOT legal advice — awareness only. Assess target jurisdiction before person investigations.
 
-### 47.1 Jurisdiction Quick Reference
+### §47.1 Jurisdiction Quick Reference
 
 | Region | Key Law | Key Restriction | OSINT Impact |
 |---|---|---|---|
@@ -390,7 +390,7 @@ Track during investigation: response time, success rate, block type. 3 failures 
 
 ### 51.6 Cache & Archive Aggressive Strategy
 
-Before declaring "no data found": Google Cache → Bing Cache → archive.today → Wayback Machine → Google as intermediary (`"[target] site:[blocked-domain]"`). Apply Source Freshness rules (§45) to cached data.
+Before declaring "no data found": archive.today → Wayback Machine → SERP intermediaries (`"[target] site:[blocked-domain]"`, Bing results). Google `cache:` and Bing cache links were retired (2024) — see §51.2. Apply Source Freshness rules (§45) to archived data.
 
 ---
 
@@ -414,10 +414,10 @@ Multiple AI agents on same investigation. Advanced — most investigations use s
 
 | Type | Agent 1 | Agent 2 |
 |---|---|---|
-| Full Org Recon | Domain/subdomain infra (#3, #7) | People/social (#1, #5) |
-| Deep Person + Org | Person investigation (#1, #40) | Organization recon (#2) |
-| Threat Actor | Infrastructure mapping (#7, #13) | Social/media (#5, #18) |
-| Supply Chain | Package analysis (#26) | Domain + breach (#3, #14) |
+| Full Org Recon | Domain/subdomain infra (§3, §7) | People/social (§1, §5) |
+| Deep Person + Org | Person investigation (§1, §40) | Organization recon (§2) |
+| Threat Actor | Infrastructure mapping (§7, §13) | Social/media (§5, §18) |
+| Supply Chain | Package analysis (§35) | Domain + breach (§3, §14) |
 
 ### 52.4 Constraints
 
@@ -428,7 +428,7 @@ Multiple AI agents on same investigation. Advanced — most investigations use s
 
 ---
 
-## Execution Plans by Investigation Type
+### §52.5 Execution Plans by Investigation Type
 
 > **DRY Note:** Ready-to-execute query plans are NOT duplicated here. Use the canonical templates:
 > - **Person investigations:** §40.6 (Pre-Built Query Template Library: Quick/Standard/Deep) and the Native-Only Playbooks in `references/people-investigation.md`

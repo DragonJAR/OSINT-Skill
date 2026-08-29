@@ -54,13 +54,30 @@ git clone https://github.com/DragonJAR/OSINT-Skill.git
 
 The skill expects these capabilities (no external binaries required for core workflows):
 
-| Capability | Source | Purpose |
+| Abstract Capability | Role | Purpose |
 |---|---|---|
-| `web_search` | Agent | Live OSINT queries, country pivots, breach correlation |
-| `web_scrape` / page fetch | Agent | Reading archived pages, censys/Shodan HTML, cached pages |
-| `python3` (stdlib only) | Local | Running `scripts/secret_scan.py` (no `pip install`) |
-| `bash 3.2+` (macOS or Linux) | Local | Running `scripts/lint.sh` (no GNU-only utilities) |
+| **Search** | Agent | Submit queries to search engines; returns SERPs |
+| **Page-Read** | Agent | Fetch and parse page content from a URL |
+| **HTTP-Request** (nice-to-have) | Agent | Raw GET/POST/HEAD calls (API validators, RDAP, bucket probes) |
+| **DNS-Query** (nice-to-have) | Agent | Resolve DNS records (A/AAAA/MX/TXT/NS) |
+| **Code-Exec** (optional) | Agent | Run Python or Bash in a sandbox (regex scan, data shaping) |
+| **File-Write** (optional) | Agent | Save files (reports, evidence) |
+| `python3` (stdlib only) | Local | Run `scripts/secret_scan.py` (no `pip install`) |
+| `bash 3.2+` (macOS or Linux) | Local | Run `scripts/lint.sh` (no GNU-only utilities) |
 | Internet access | Local | Live queries, archived content, TLP-verified sources |
+
+> **Skill is agent-agnostic.** It never assumes a specific tool name — it asks the agent to **discover runtime capabilities first** (SKILL.md §0.0, the *Agent Capability Registry*). The abstract names above are **capabilities**, not tools. The mapping varies by agent:
+>
+> | Agent / Platform | Search | Page-Read |
+> |---|---|---|
+> | Claude Code / Anthropic API | `WebSearch` | `WebFetch` / `WebScrape` |
+> | OpenAI GPT / ChatGPT | `web_search` (built-in) | `web_browser` / file URL fetch |
+> | Gemini / Google AI Studio | `google_search_retrieval` | `url_context` |
+> | Mistral / Llama (custom agent) | depends on the harness | depends on the harness |
+> | MCP servers (any agent) | `mcp::duckduckgo::search` | `mcp::fetch::fetch_html` |
+> | No external tools | output the plan for manual execution (SKILL.md §0.0.E) |
+>
+> If your agent exposes tools under different names, map them to the abstract capability the skill needs — the skill only cares about *what* the tool does, not what it's called.
 
 ### Verification
 

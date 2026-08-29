@@ -54,13 +54,30 @@ git clone https://github.com/DragonJAR/OSINT-Skill.git
 
 La skill espera estas capacidades (no requiere binarios externos para los flujos principales):
 
-| Capacidad | Origen | Propósito |
+| Capacidad Abstracta | Rol | Propósito |
 |---|---|---|
-| `web_search` | Agente | Consultas OSINT en vivo, pivotes por país, correlación de brechas |
-| `web_scrape` / lectura de página | Agente | Leer páginas archivadas, HTML de Censys/Shodan, páginas en cache |
+| **Search** | Agente | Enviar consultas a motores de búsqueda; devuelve SERPs |
+| **Page-Read** | Agente | Descargar y parsear el contenido de una URL |
+| **HTTP-Request** (recomendable) | Agente | Llamadas crudas GET/POST/HEAD (validadores API, RDAP, bucket probes) |
+| **DNS-Query** (recomendable) | Agente | Resolver registros DNS (A/AAAA/MX/TXT/NS) |
+| **Code-Exec** (opcional) | Agente | Ejecutar Python o Bash en sandbox (regex scan, transformación de datos) |
+| **File-Write** (opcional) | Agente | Guardar archivos (reportes, evidencia) |
 | `python3` (solo stdlib) | Local | Ejecutar `scripts/secret_scan.py` (sin `pip install`) |
 | `bash 3.2+` (macOS o Linux) | Local | Ejecutar `scripts/lint.sh` (sin utilidades GNU-only) |
 | Acceso a internet | Local | Consultas en vivo, contenido archivado, fuentes verificadas TLP |
+
+> **La skill es agent-agnostic.** Nunca asume un nombre de tool concreto — pide al agente **descubrir primero las capacidades de runtime** (SKILL.md §0.0, el *Agent Capability Registry*). Los nombres abstractos anteriores son **capacidades**, no tools. El mapeo varía según el agente:
+>
+> | Agente / Plataforma | Search | Page-Read |
+> |---|---|---|
+> | Claude Code / Anthropic API | `WebSearch` | `WebFetch` / `WebScrape` |
+> | OpenAI GPT / ChatGPT | `web_search` (built-in) | `web_browser` / fetch de URL por archivo |
+> | Gemini / Google AI Studio | `google_search_retrieval` | `url_context` |
+> | Mistral / Llama (agente custom) | depende del harness | depende del harness |
+> | MCP servers (cualquier agente) | `mcp::duckduckgo::search` | `mcp::fetch::fetch_html` |
+> | Sin tools externas | devuelve el plan para ejecución manual (SKILL.md §0.0.E) |
+>
+> Si tu agente expone tools con nombres distintos, mapéalas a la capacidad abstracta que la skill necesita — la skill solo se ocupa del *qué* hace la tool, no de cómo se llama.
 
 ### Verificación
 

@@ -69,7 +69,7 @@ See Section 15 (WAF/CDN Bypass and Origin Discovery) for the complete 8-techniqu
 
 ### 25.9 Content Security Policy Analysis
 - CSP header parsing and weakness identification
-- Script-src/gym-src bypass techniques
+- Script-src/img-src bypass techniques
 - Report-uri/report-to endpoint discovery
 
 ---
@@ -131,8 +131,8 @@ API: filter=withbody, pagesize=100, code block extraction.
 - **QR code scanning**: scan and decode QR codes to reveal target URLs before visiting
 - **Detection**: analyze email attachments and images for embedded QR codes pointing to phishing URLs
 - **Tools**: QR code readers, VirusTotal URL scanning for decoded URLs
-- **Quirl** (github.com/nicholasleigh/Quirl) — QR code investigation tool for OSINT
-- **QRDump** — extract QR codes from images for analysis
+- **QrazyBox** (github.com/Merricx/qrazybox) — web-based QR-code investigation (structure, mode, content extraction)
+- **zbarimg** (`brew install zbar` / `apt install zbar-tools`) — CLI QR-code extraction from images
 - **denso-wave** — QR code standard reference for understanding QR encoding variants
 
 ---
@@ -145,7 +145,7 @@ Investigate npm, PyPI, Docker Hub, and other registries for supply chain threats
 - **Phylum** (phylum.io) — package risk analysis, typosquatting detection, dependency risk scoring (freemium)
 - **GuardDog** (github.com/DataDog/guarddog) — CLI tool for detecting malicious PyPI/npm packages (free OSS)
 - **Sonatype Nexus** (sonatype.com) — software supply chain threat intelligence (paid)
-- **getsafety.com** — real-time tracking of malicious packages across registries
+- **safety** (safetycli.com, `pip install safety`) — npm/PyPI package vulnerability scanning
 
 ### Typosquat Surveillance
 - Generate typosquat candidates (dnstwist, typosquatting techniques)
