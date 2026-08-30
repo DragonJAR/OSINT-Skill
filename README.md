@@ -1,7 +1,7 @@
 # OSINT-Skill
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.3.0-green.svg)](SKILL.md)
+[![Version](https://img.shields.io/badge/version-2.4.0-green.svg)](SKILL.md)
 [![Author](https://img.shields.io/badge/author-DragonJAR%20SAS-orange.svg)](https://www.DragonJAR.org)
 [![Español](https://img.shields.io/badge/read%20in-Espa%C3%B1ol-blue.svg)](README.es.md)
 
@@ -78,8 +78,8 @@ This skill refuses any investigation without a documented authorization gate (§
 OSINT-Skill/
 ├── SKILL.md                              # Skill definition (<5,000-word budget)
 ├── references/                           # 16 reference files
-├── scripts/lint.sh                       # Portable lint suite — 7 checks
-├── scripts/smoke_test.sh                 # Behavioral smoke tests (8 assertions)
+├── scripts/lint.sh                       # Portable lint suite — 8 checks
+├── scripts/smoke_test.sh                 # Behavioral smoke tests — 8 assertions including catalog↔scanner mirror
 ├── scripts/package_strict.sh             # Kebab-case zip packager
 ├── scripts/secret_scan.py                # Byte-exact scanner — 62 secret patterns
 ├── README.md / README.es.md              # English / Español

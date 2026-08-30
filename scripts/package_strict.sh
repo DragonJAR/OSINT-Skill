@@ -10,7 +10,16 @@ DEST="$STAGE/osint-skill"
 ZIP="${1:-$PWD/osint-skill-strict.zip}"
 
 # Copy everything except VCS metadata and local research material
-rsync -a --exclude .git --exclude ignorar --exclude 'osint-skill-strict.zip' "$SRC/" "$DEST/"
+rsync -a \
+  --exclude .git \
+  --exclude .DS_Store \
+  --exclude __pycache__ \
+  --exclude '*.pyc' \
+  --exclude '*.swp' \
+  --exclude '*.swo' \
+  --exclude ignorar \
+  --exclude 'osint-skill-strict.zip' \
+  "$SRC/" "$DEST/"
 
 # Lowercase the frontmatter name so strict validators accept it
 if [ "$(uname)" = "Darwin" ]; then
