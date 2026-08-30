@@ -258,6 +258,22 @@ These rules supplement Section 40.2 (Anti-Hallucination Protocol) specifically f
 4. **VoIP numbers ≠ anonymity confirmation.** A VoIP number is a signal that the owner may be privacy-conscious, but does not confirm anonymity or malicious intent.
 5. **Zero results is a valid finding.** If ALL phone lookup sources are blocked and no data is found via search engines, report "No accessible data found for this number" with a list of sources attempted.
 
+### 17.6.6 Number Recycling & Port-Out Integrity
+
+Phone numbers are LOANED, not owned. Carriers recycle dormant numbers (typically 30–90 days after deactivation) — a number that belonged to the target last year may identify a stranger today.
+
+**False-positive rule (MANDATORY):** a phone number alone NEVER establishes person-identity at FIRM or above. Require at least one of:
+- **Registration-age signal**: the number is provably tied to the person's platform account created BEFORE the last suspected recycle window (e.g., WhatsApp profile with years-old photo/bio matching the target, still active).
+- **Billing-grade signal**: current-carrier HLR/MNP lookup matches the carrier the person is documented to use, with no recent port event.
+- **Two-channel convergence**: number + an independent identifier (email or platform) confirmed on the SAME account.
+
+**Detection signals for recycling / port-out:**
+- Prepaid vs postpaid flags and line status (active/suspended) via carrier lookup APIs.
+- Port history: number currently on carrier B but originally allocated to carrier A without a documented MNP event by the person → recycle or port-out red flag.
+- Behavioral: sudden break in the person's platform activity tied to the number (SIM-swap victims lose SMS-2FA accounts) — treat a swap as a compromise indicator for accounts secured by that number, not as a change of owner.
+
+**OPSEC corollary (sock puppets):** numbers used for investigator personas follow the same rules — a recycled burner number inherited a stranger's identity graph (past breach entries, service registrations). Source persona numbers from eSIM providers that guarantee fresh allocation, and rotate before dormancy-triggered recycling.
+
 ### 17.7 Email Intelligence Deep Dive
 
 ### 17.7.1 Alias & Disposable Email Detection

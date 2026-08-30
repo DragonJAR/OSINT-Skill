@@ -39,6 +39,8 @@ Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Ti
 | **Blockstream API** | `blockstream.info/api/address/<addr>` | Keyless BTC address data (txs, balances) — automation-friendly | 21 |
 | **mempool.space API** | `mempool.space/api/address/<addr>` | Keyless BTC txs + fee context — peel-chain following | 21 |
 | **PasteDump** | `psbdmp.ws/api/search/<term>` | Clearnet paste search without Tor — leak monitoring | 23 |
+| **Aleph (OCCRP)** | aleph.occrp.org | Cross-references leaked & public datasets (offshore leaks, PEP/sanctions, registries) with entity resolution — pivot a name/person once across dozens of leak corpora | 34, 42 |
+| **OpenSanctions** | opensanctions.org | Consolidated sanctions/PEP/watchlist screening with API + bulk data; complements OFAC SDN with EU/UN/UK lists | 34, 42 |
 | **memory.lol** | memory.lol | X/Twitter username history (account ↔ handle over time) | 18 |
 | **GHunt** | mxrch/GHunt (CLI) | Google-account enrichment: photo, activity timestamp, calendar/review JSON sidecars | 17, 18 |
 | **api.data.gov** | api.data.gov (single umbrella key) | 450+ US-agency APIs (OpenFEC, EPA, Congress) across 25+ agencies | 34 |

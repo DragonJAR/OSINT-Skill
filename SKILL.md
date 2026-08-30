@@ -393,4 +393,4 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 
 ### v2.4.0 — Cross-Skill Integration + Testing
 
-Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, 41-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, smoke tests, strict-packaging script.
+Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, 41-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, §17.6.6 number-recycling integrity, §54.3.1 elicitation gates, §56.10 base-rate discipline, Aleph/OpenSanctions sources, smoke tests, strict-packaging script.

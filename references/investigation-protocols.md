@@ -557,6 +557,17 @@ Rewrite "investigate X" into: subject + decision the user will make + settling c
 
 ---
 
+### §56.10 Base-Rate Discipline (match uniqueness)
+
+Before elevating ANY identity match, estimate the expected number of false matches: `expected_matches ≈ population × P(all stated attributes)`. A match is evidence only if the expected-miss rate is low:
+
+- "John Smith, Miami, fitness coach" on a 2B-user platform → thousands of expected matches → the match alone is TENTATIVE, regardless of profile quality.
+- Every added discriminating attribute (exact DOB, rare surname, unique username, employer + tenure overlap) multiplies down the base rate.
+- Escalation rule: if expected matches > 1, the finding CANNOT exceed TENTATIVE without a second, independent discriminator — apply §56.6 (independence test) and the §33 linkage gate.
+- State the estimate in the report when identity rests on attribute combinations: "expected collusions at this specificity: ~N; discriminator added: X".
+
+This is the quantitative complement to the §33 False-Positive framework: base-rate reasoning BEFORE collection prioritizes rare attributes; §33 verifies the match AFTER.
+
 ## §57. Advanced Collaboration Patterns
 
 ### §57.1 Swarm Recipe (bounded parallel fan-out)

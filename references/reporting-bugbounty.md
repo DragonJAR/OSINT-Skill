@@ -107,6 +107,16 @@ Comprehensive operational security measures for OSINT investigators. Protects in
 4. **Digital hygiene sweep**: Regularly check for tracking cookies, browser leaks, DNS leaks
 5. **Physical awareness**: If conducting sensitive investigations, consider physical surveillance risk
 
+### §54.3.1 Elicitation Gates (inbound & outbound)
+
+Human channels (LinkedIn DMs, forum PMs, support tickets, press contacts) are intelligence surfaces in BOTH directions:
+
+**Outbound (authorized investigations only):** contact targets/personas through PUBLIC professional channels; ask only questions answerable from a public role ("Does your team publish API terms?"); never pretext as law enforcement, journalism, or a real person; log every outreach in the case file; stop at refusal.
+
+**Inbound (counter-elicitation):** flag any counterpart whose curiosity scales with your capabilities — probing your tooling, sources, scope, client identity, or asking reciprocal questions after you share findings; unusual generosity (paid access, invites to closed groups) offered early; urgency paired with specificity about your methods. Response ladder: deflect to public answers → state scope limits → end contact and record the attempt in the case file (it may be intelligence about THEM).
+
+**Corollary:** elicitation attempts against the investigator are themselves a finding — whoever probed may be connected to the target's organization.
+
 ### §54.4 Evidence Chain Protection
 
 **Legal-Grade Evidence Handling:**
