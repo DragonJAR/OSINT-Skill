@@ -59,11 +59,7 @@ Every search result receives a quality score (0-100) BEFORE being incorporated i
 | **Accessibility** (0-15) | 15=URL reachable with full content, 10=reachable but partial, 5=requires login, 0=404/403 | Can the data actually be extracted? |
 | **Authority** (0-15) | 15=official/government source, 10=recognized platform, 5=aggregator/blog, 0=unknown source | How trustworthy is the source? |
 
-**Score thresholds:**
-- 80-100: HIGH SIGNAL — process immediately, prioritize for enrichment
-- 60-79: GOOD SIGNAL — process normally
-- 40-59: LOW SIGNAL — process only if corroborated by another result
-- 0-39: NOISE — discard, do not process
+**Score thresholds:** see §43.2 (canonical table — do not duplicate here).
 
 **Cross-Referencing Engine (automatic):** When a finding scores 60+, automatically search for 2 corroborating sources before reporting. Use the finding's key data (name, email, phone, domain) as query terms across different engines. If corroboration found → upgrade confidence. If not found → maintain current confidence and note 'single-source finding'.
 
@@ -72,7 +68,7 @@ Every search result receives a quality score (0-100) BEFORE being incorporated i
 |---|---|---|
 | **Relevance** | Result directly addresses the query target | Result is tangentially related or about a different entity |
 | **Specificity** | Contains concrete data (names, URLs, dates, numbers) | Contains only vague descriptions or summaries |
-| **Freshness** | Source date is < 2 years old, OR is a historical record with clear timestamp | Source date unknown or > 5 years old with no timestamp |
+| **Freshness** | Date known, classified FRESH / CURRENT / STALE per §45.1 (≤5 y), OR historical record with clear timestamp | Date unknown, OR > 5 years without timestamp |
 | **Accessibility** | URL is reachable and contains the claimed content | URL returns 404/403 or content differs from search snippet |
 | **Authority** | Source is from an official or recognized platform | Source is from an unknown blog, UGC, or unverified aggregator |
 

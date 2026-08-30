@@ -347,13 +347,13 @@ For legal-grade evidence:
 
 At the end of EVERY investigation, the agent MUST generate a structured JSON result file. This serves as: (a) the investigation record, (b) reusable data for follow-up investigations, (c) input for report generation.
 
-**Schema (save as `{target}_{date}_{type}_results.json`):**
+**Schema (save as `{target}_{date}_{type}_results.json`):** `queries_log` records every executed query verbatim so the Investigation Resume Protocol (§50) can deduplicate instead of re-running; `completed_batches` maps to the query-plan BATCH labels (§40.6.x).
 
 ```json
 {
   "meta": {
     "version": "1.0",
-    "skill_version": "2.3.0",
+    "skill_version": "2.4.0",
     "investigation_type": "[Type #N: Name]",
     "target": "[extracted target]",
     "mode": "Investigative|Recon",
@@ -370,6 +370,8 @@ At the end of EVERY investigation, the agent MUST generate a structured JSON res
     },
     "degraded_mode": "PARTIAL|FULL|MINIMAL",
     "queries_executed": 25,
+    "queries_log": ["Q1: web_search(...)", "Q2: web_scrape(...)", "..."],
+    "completed_batches": ["1A", "1B", "2"],
     "sources_blocked": ["truecaller.com", "tellows.net"],
     "circuit_breaker_trips": 1
   },

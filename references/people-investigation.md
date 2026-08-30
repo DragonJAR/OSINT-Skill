@@ -164,6 +164,8 @@ Systematic approach to verify claims made on resumes, profiles, or applications:
 
 ### 33.0 Pivot-Priority Ladder (identity linkage, highest signal first)
 
+> **Confidence upgrade discipline (canonical reference: SKILL.md §2.1 + §2.3):** single source = TENTATIVE; two independent sources, OR 1 directly observed primary with verified provenance, = FIRM; three+ independent corroborations (with tier-quality rules in §2.3) = CONFIRMED. Any T5/T6-only claim stays TENTATIVE — see §33.2 downgrade rules.
+
 When an identity pivot could go many ways, spend budget in this order:
 
 1. **Numeric platform ID** (survives renames)
@@ -507,7 +509,7 @@ Beyond the sources in Section 34.3, additional verification tools:
 - **CrossRef** (crossref.org) — DOI resolution: trace author identities, find corresponding author emails, map institutional affiliations
 - **GPTZero** (gptzero.me) — detect AI-generated text in academic papers or publications to verify authenticity
 - **Scopus Author ID** — Elsevier's author identification with citation metrics and h-index
-- **ResearcherID (Web of Science)** — Thomson Reuters author identification with cross-database profiles
+- **ResearcherID (Web of Science)** — Clarivate author identification with cross-database profiles (Reuters sold the franchise in 2016)
 
 ### 34.14 AI-Powered Investigation Techniques
 Framework for leveraging AI in OSINT investigations:
@@ -1206,12 +1208,12 @@ Once a LinkedIn profile or anchor is confirmed:
 Since AI agents typically cannot authenticate to LinkedIn:
 
 1. **Google SERP snippets** are your primary LinkedIn data source. They contain: headline, company, location, connection count
-2. **LinkedIn public directory** (`linkedin.com/pub/dir/FirstName/LastName/`) — browse all publicly listed profiles with the same name; useful for name-collision detection and disambiguation. Filter by country by appending a segment such as `/co-0-Colombia/`. NOTE: frequently login-walled in practice — treat as best-effort and fall back to SERP snippets
+2. **LinkedIn public directory** (`linkedin.com/pub/dir/FirstName/LastName/`) — browse all publicly listed profiles with the same name; useful for name-collision detection and disambiguation. Filter by country by appending a segment such as `/co-0-Colombia/`. NOTE: frequently login-walled in practice — treat as best-effort, verify availability at engagement time, and fall back to name+site:linkedin.com SERP queries
 3. **Archive.today** — search `https://archive.ph/search?query=linkedin.com/in/username` for cached LinkedIn profiles
 4. **Third-party aggregators**:
    - RocketReach (rocketreach.co) — shows some LinkedIn data in search results
    - ContactOut (contactout.com) — aggregates public LinkedIn data
-   - Proxycurl (proxycurl.com) — LinkedIn API for profile data
+   - Proxycurl — **shut down** (service defunct). Alternatives to evaluate per engagement: B2B-data enrichment APIs (Edges, Apollo) and Apify LinkedIn actors (paid, volatile). State the attribution chain of whatever replacement you use.
    - Lusha (lusha.com) — limited free data from search results
 5. **Constraint**: LinkedIn snippets show "Experience: Company A, Company B, +N more" but the "+N more" is NOT accessible without login. NEVER infer what the hidden experience entries are. Report them as "additional experience entries (not visible without authentication)". (Google's `cache:` operator was retired in 2024 — do not rely on cached pages from it.)
 
@@ -1233,7 +1235,7 @@ AI agents are prone to hallucinating OSINT data. These rules are MANDATORY for E
 ### §40.3 Spanish Nickname/Alias Expansion
 When investigating Spanish-speaking targets, always search these common nickname mappings:
 
-| Formal Name | Common Nicknames | Also search |
+| Formal Name | Common Nicknames | Also search (incl. common misspellings) |
 |---|---|---|
 | Sebastian | Sebas, Sebasian | Sebatian |
 | Jhoan/Juan | Juancho, Juanchito, Juanca | Johan, Jon |
@@ -1256,9 +1258,9 @@ When investigating Spanish-speaking targets, always search these common nickname
 | Luis | Lucho, Luisito | Lous |
 | Carlos | Carlitos, Charly | Karlos |
 | Jonathan | Jona, Jon | Yonatan |
-| David | Davi, Davidcito | Daith |
+| David | Davi, Davidcito | Davo |
 
-**Rule**: For EVERY name, generate at least the formal form + 1 nickname variant for queries.
+**Rule**: For EVERY name, generate at least the formal form + 1 nickname variant for queries. The "Also search" column deliberately includes frequent misspellings — real profiles and mentions often carry them.
 
 ### §40.3.1 Automated Name Variant Generator
 
@@ -1381,6 +1383,8 @@ BATCH 1C — Verification (2 queries):
 
 #### §40.6.2 Person Investigation — Standard (25 queries, ~8 min)
 
+> **Budget cap reminder:** Standard = 25 queries (~8 min), Deep = 50 queries (~15 min) — selected by context window per §40. Sub-investigations draw from the parent budget (SKILL.md spawn table). Replan only if the circuit breaker (§0.5) trips; abort per the SKILL.md ABORT block if the target moves out-of-scope.
+
 ```queryplan
 BATCH 1A — Broad Discovery (parallel, 6 queries):
   Q1:  web_search("FirstName LastName" "Country" OR "City")
@@ -1446,7 +1450,7 @@ BATCH 5A — Cross-Reference Verification (parallel, 7 queries):
   Q41: web_search("FirstName LastName" award OR reconocimiento OR premio)
   Q42: web_search("FirstName LastName" association OR miembro OR socio)
   Q43: web_search("FirstName LastName" scandal OR controversia OR fraude)
-  Q44: web_search("FirstName LastName" obituario OR fallecimiento -"not fallecido")
+  Q44: web_search("FirstName LastName" obituario OR fallecimiento -(fallecido))
 
 BATCH 5B — Final Extraction (4 web_scrape calls):
   Q45: web_scrape([registry/corporate profile URL])
@@ -1490,12 +1494,12 @@ When a country is identified for the target person, add country-specific queries
 |---|---|---|---|---|---|---|
 | **Panama** | panadata.net, datocapital.com.pa, registropublico.gob.pa, microjuris.com | LinkedIn PA, AmCham Panama | UTP (utp.ac.pa), USMA, ULACIT | organojudicial.gob.pa (Registro Judicial) | Instagram, Facebook | MINSALUD, SAT, CNP |
 | **Colombia** | RUES, camara.org.co, datosabiertos.gov.co, SNIES | LinkedIn CO, Computrabajo | CvLAC, Scienti, Redalyc, Scielo | RAMA, rama judicial | Instagram, Facebook, TikTok | Contraloría, Procuraduría |
-| **Mexico** | sat.gob.mx (RFC), IMPI, INPI | LinkedIn MX, OCCMundial | CONACYT Researchers, Redalyc | Poder Judicial, INE | Instagram, Facebook, TikTok | INAI, SAT |
-| **Argentina** | AFIP (CUIT), INADI, INPI | LinkedIn AR, Bumeran | CONICET, Redalyc, Scielo | CJI, infojus | Instagram, Facebook | RENAPER, INAI |
+| **Mexico** | sat.gob.mx (RFC), IMPI, INDAUTOR | LinkedIn MX, OCCMundial | CONACYT Researchers (transitioning to SECIHTI — verify current agency), Redalyc | Poder Judicial, INE | Instagram, Facebook, TikTok | Secretaría Anticorrupción y Buen Gobierno (absorbed INAI Mar 2025), SAT |
+| **Argentina** | AFIP (CUIT), INADI, INPI | LinkedIn AR, Bumeran | CONICET, Redalyc, Scielo | CIJ (Centro de Información Judicial), infojus | Instagram, Facebook | RENAPER, AAIP |
 | **Chile** | SII (RUT), Registro Civil | LinkedIn CL, Laborum | ANID, Redalyc, Scielo | Poder Judicial, CIPER | Instagram, Facebook | SERNAC, INAPI |
-| **Peru** | SUNARP (RUC), INDECOPI, SUNAT | LinkedIn PE, Computrabajo | CONCYTEC, Redalyc, Scielo | Poder Judicial, PN | Instagram, Facebook | RENIEC, SUNAT |
-| **Spain** | registro-mercantil, RUES Spain, BOE | LinkedIn ES, InfoJobs | CSIC, Dialnet | CENDOJ | Instagram, Facebook, X | DNI-e, AEPD |
-| **Brazil** | Receita Federal, Junta Comercial, INPI | LinkedIn BR, LinkedIn | Lattes (CNPq), Scielo, BVSalud | TJSP, Jusbr | Instagram, Facebook | ReceitaWS, TSE |
+| **Peru** | SUNAT (RUC), SUNARP (property/company registry), INDECOPI | LinkedIn PE, Computrabajo | CONCYTEC, Redalyc, Scielo | Poder Judicial, PN | Instagram, Facebook | RENIEC, SUNAT |
+| **Spain** | registro-mercantil, BOE, CENDOJ | LinkedIn ES, InfoJobs | CSIC, Dialnet | CENDOJ | Instagram, Facebook, X | DNI-e, AEPD |
+| **Brazil** | Receita Federal, Junta Comercial, INPI | LinkedIn BR, LinkedIn | Lattes (CNPq), Scielo, BVSalud | TJSP, JusBrasil (formerly Jusbr) | Instagram, Facebook | ReceitaWS, TSE |
 | **USA** | SEC EDGAR, state SOS, OpenCorporates | LinkedIn US, Glassdoor | Google Scholar, ORCID, PubMed | PACER, court records | Instagram, Facebook, X | FOIA, state courts |
 
 > **DRY Note:** Additional country-specific corporate, identity, and threat-intelligence resources are consolidated in `references/crypto-threat-darkweb.md` Sections 22.3 (LatAm/Russia/China/Iran), 22.4 (Asia-Pacific), 22.5 (MENA), and 22.6 (Africa). The table above provides person-investigation-specific pivots not covered in those sections. When adding a new country, copy the template row and fill in the sources.

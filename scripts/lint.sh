@@ -12,6 +12,9 @@
 #   5. Referenced files exist (references/*.md, scripts/*)
 #   6. DRY violations (4-word shingle overlap between files)
 #   7. Size advisories (SKILL.md line/word budget)
+#   8. Catalog ↔ scanner mirror (regex-catalog.md tagged entries vs
+#      secret_scan.py PATTERNS tuples, per severity, with the documented
+#      catalog-only exceptions)
 #
 # Portability: POSIX tools only (awk/sed/grep -E/sort/comm). Works on
 # macOS bash 3.2 + BSD grep and on GNU coreutils. No rg, no grep -P,
@@ -368,6 +371,52 @@ if [[ $SKILL_WORDS -gt 5000 ]]; then
 fi
 if [[ $SKILL_LINES -le 500 && $SKILL_WORDS -le 5000 ]]; then
   ok "SKILL.md size: $SKILL_LINES lines / $SKILL_WORDS words (within budget)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CHECK 8: Catalog ↔ scanner mirror (DRY enforcement, hard)
+# ═══════════════════════════════════════════════════════════════════════════
+TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
+echo "── Check 8: Catalog ↔ scanner mirror ───────────────────────────"
+CATALOG_FILE="$SKILL_DIR/references/regex-catalog.md"
+SCANNER_FILE="$SKILL_DIR/scripts/secret_scan.py"
+if [[ ! -f "$CATALOG_FILE" ]]; then
+  medium "Check 8 skipped: references/regex-catalog.md not found"
+elif [[ ! -f "$SCANNER_FILE" ]]; then
+  medium "Check 8 skipped: scripts/secret_scan.py not found"
+else
+  # Count-based mirror check (robust to multi-line regex concatenation in
+  # the scanner source): catalog headings vs PATTERNS tuples, per severity,
+  # allowing a fixed catalog-only exception list.
+  cat_total=$(grep -cE '^### .*\((CRITICAL|HIGH|MEDIUM|LOW)\)$' "$CATALOG_FILE")
+  scan_total=$(grep -cE '^[[:space:]]*\("[A-Z][A-Z0-9_]*",[[:space:]]+SEV_' "$SCANNER_FILE")
+  cat_only_allowed=0
+  for exempt in "Microsoft Tenant GUID"; do
+    grep -qE "^### ${exempt} \((CRITICAL|HIGH|MEDIUM|LOW)\)\$" "$CATALOG_FILE" && cat_only_allowed=$((cat_only_allowed + 1))
+  done
+  drift=0
+  # Severity of the catalog-only exception (empty string if absent)
+  exempt_sev=$(grep -E "^### (Microsoft Tenant GUID) \((CRITICAL|HIGH|MEDIUM|LOW)\)\$" "$CATALOG_FILE" | grep -oE '\((CRITICAL|HIGH|MEDIUM|LOW)\)' | tr -d '()' | head -1)
+  for sev in CRITICAL HIGH MEDIUM LOW; do
+    c=$(grep -cE "^### .*\(${sev}\)\$" "$CATALOG_FILE")
+    sc=$(grep -cE "^[[:space:]]*\\(\"[A-Z][A-Z0-9_]*\",[[:space:]]+SEV_${sev}," "$SCANNER_FILE")
+    # catalog-only exceptions absorb their severity's delta
+    if [[ "${exempt_sev}" == "$sev" ]]; then
+      c=$((c - 1))
+    fi
+    if [[ "$c" -ne "$sc" ]]; then
+      high "Mirror drift on ${sev}: catalog has ${c}, scanner has ${sc} (SEV_${sev})"
+      drift=1
+    fi
+  done
+  expected_scan=$((cat_total - cat_only_allowed))
+  if [[ "$scan_total" -ne "$expected_scan" ]]; then
+    high "Mirror total drift: catalog ${cat_total} tagged entries, scanner ${scan_total} tuples (expected ${expected_scan} after ${cat_only_allowed} catalog-only exception(s))"
+    drift=1
+  fi
+  if [[ "$drift" -eq 0 ]]; then
+    ok "Catalog ↔ scanner mirror consistent: ${cat_total} catalog entries, ${scan_total} scanner tuples, ${cat_only_allowed} catalog-only exception(s)"
+  fi
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════
