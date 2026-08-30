@@ -114,7 +114,7 @@ When a target's email is unknown, derive candidate addresses and verify:
 4. **Domain-specific patterns** (for companies with known email format):
    - Use Hunter.io (Tier 2) to discover the corporate email pattern
    - Apply the pattern to derive the target's email
-5. **Confidence**: Email confirmed in breach data = FIRM; email pattern inferred from company = TENTATIVE; email verified on 2+ platforms = CONFIRMED
+5. **Confidence**: Email confirmed in breach data = FIRM; email pattern inferred from company = TENTATIVE; email verified on 2+ platforms = FIRM; 3+ independent platform/breach confirmations = CONFIRMED
 
 ### 18.9 Phone Number Investigation Enhanced
 Beyond basic carrier identification (Section 17):

@@ -275,7 +275,7 @@ This skill is for assets the operator owns or has written authorization to asses
 ## 2. Core Framework (references contain full specifications)
 
 ### §2.1 Confidence Levels
-Every assertion carries a confidence level: **TENTATIVE** (plausible, indirect, unverified), **FIRM** (directly observed, uncorroborated), **CONFIRMED** (multiple independent corroborations or directly verified). Rule of three: require 3 independent weak signals, OR 1 strong + 1 weak, before asserting linkage. See `references/people-investigation.md` §33 for confidence upgrade paths per asset type.
+Every assertion carries a confidence level: **TENTATIVE** (single source, indirect, or unverified), **FIRM** (two independent sources, or one directly observed primary with verified provenance), **CONFIRMED** (three or more independent corroborations — tier-quality rules in §2.3). Identity linkage has a stricter gate: 3 independent weak signals, OR 1 strong + 1 weak, before asserting linkage. See `references/people-investigation.md` §33 for confidence upgrade paths per asset type.
 
 ### §2.2 Output Format & Source Citation
 Every finding uses this schema: `id, module, asset_key, category, severity, confidence, title, description, evidence (url, timestamp, sha256, raw), references, remediation`. **Citation discipline (MANDATORY)**: Format `[Source Name | URL] → [finding] (confidence: [level])`. Every fact MUST include explicit source attribution. Provenance chain: `Search query → Result URL → Extracted data → Confidence level`. For person investigations, use the Per-Person Report Structure (§41 in `references/people-investigation.md`).
@@ -374,7 +374,7 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 |---|---|
 | `references/wordlists.md` | Probe paths, bucket permutations, vendor fingerprints, country dorks, disposable domains |
 | `references/sources.md` | Tier 1/2/3 source tables, signup URLs, ask-the-user prompt templates |
-| `references/regex-catalog.md` | Secret-pattern catalog (59 tagged patterns), endpoint extraction, anti-block detection |
+| `references/regex-catalog.md` | Secret-pattern catalog (63 tagged patterns), endpoint extraction, anti-block detection |
 | `references/validators.md` | Read-only secret validators (15+ providers) and enumeration workflows |
 | `references/recon-pipeline.md` | 7-8: Recon pipeline, asset graph discipline, URL-pattern library |
 | `references/identity-api-cloud.md` | 9-13, 38: Identity fabric, API/JS discovery, mobile, cloud, MCP + AI agent workflows |
@@ -393,4 +393,4 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 
 ### v2.4.0 — Cross-Skill Integration + Testing
 
-Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, dork catalog, 45-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, smoke tests, strict-packaging script.
+Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, 41-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, smoke tests, strict-packaging script.
