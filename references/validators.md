@@ -240,3 +240,39 @@ npm org ls
   "notes": ""
 }
 ```
+
+
+## Chinese-Platform Username Endpoints (no login)
+
+Working public search endpoints for handle verification on Chinese platforms. Required headers and honest coverage limits included. Xiaohongshu, Douyin, and WeChat are effectively impossible without a logged-in Chinese-account session — do not promise coverage there.
+
+### Bilibili
+- `GET https://api.bilibili.com/x/web-interface/search/type?search_type=bili_user&keyword=<username>`
+- Header: `Referer: https://www.bilibili.com` (request rejected without it)
+- Response: `data.result[]` with `mid` (numeric ID), `uname`, `fans`; scoring: ≥95 = exact match, ~60 = fuzzy only
+
+### Zhihu
+- `GET https://www.zhihu.com/api/v4/search_v3?t=people&q=<username>`
+- Header: `Referer: https://www.zhihu.com`
+- Response: `data[]` objects with `object.url_token` (handle), `object.name`; scoring: ≥92 exact / ~55 fuzzy
+
+### Weibo (mobile API)
+- `GET https://m.weibo.cn/api/container/getIndex?containerid=100103type%3D3%26q%3D<username>&page_type=searchall`
+- Response: JSON with `cards[].mblog.user` entries; scoring: 88 exact match / 40 existence-only (returns any interaction, weak signal)
+- Treat 40-class results as unverified; corroborate via profile page render
+
+**Combined workflow:** run global enumeration (WhatsMyName/Naminter/Maigret) and the CN lookup TOGETHER for subjects with any China nexus; report each platform row with its own confidence (§18.15.2).
+
+## Archive Snapshot Integrity
+
+Before trusting an archived snapshot as evidence:
+
+1. **Capture-spoofing check:** URL-injection captures (a snapshot that actually renders a different URL's content) — verify the snapshot's recorded canonical URL matches the claimed one; check the capture timestamp against the page's own content dates.
+2. **Domain-handoff captures:** a domain that changed hands mid-history can have pre-handover snapshots attributed to the post-handover owner — check WHOIS/registry history (§9) against the capture date.
+3. **robots.txt laundering:** retroactive robots.txt removal can purge snapshots from public archives while the Wayback retains fragments — cross-check archive.today AND Common Crawl for the same period.
+4. **Redundancy rule:** archive to ≥2 independent services at citation time (Wayback + archive.today minimum; Perma.cc for citation-grade/legal). Caveat: archive.today is under active law-enforcement subpoena pressure and deprecated by Wikipedia as a reference — never make it the sole archive of record for a critical finding.
+5. Record service + snapshot-id + SHA-256 of the rendered page in the evidence log (§44.2).
+
+## Source-Currency Convention
+
+Every source entry in this file and in `references/sources.md` carries a `last_verified: YYYY-MM` stamp. Failed verifications are marked `uncertain (reason)` rather than silently removed — a documented dead source is information; an undocumented one is a trap. Re-sweep quarterly, and after any vendor incident (breach, shutdown, ToS change). Known sunsets to track: CrowdTangle (dead → Meta Content Library), IEX Cloud (dead), ProPublica Congress API (→ api.congress.gov), TrueMedia (dead), Pushshift (→ Arctic Shift).

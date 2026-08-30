@@ -10,6 +10,16 @@
 ### 24.2 Email Spoof Feasibility
 SPF/DMARC combination matrix: p=none + no SPF = fully spoofable; p=reject + strict SPF + DKIM = well-postured.
 
+**Composite spoofability priority tree (evaluate in order, first hit wins):**
+1. DUPLICATE DMARC records (`_dmarc.<domain>` returns 2+ TXT) → spoofability depends on WHICH record a receiver honors — treat as misconfigured regardless of content.
+2. SPF `+all` present (any mechanism) → SPF passes for ANYONE → spoofable unless DMARC p=reject + aligned DKIM.
+3. DMARC `sp=` inheritance: subdomains inherit org policy only when no explicit `_dmarc.<sub>` exists — a subdomain with `sp=none` upstream is spoofable even if the apex rejects.
+4. DMARC `pct<100` → (100-pct)% of spoofed mail delivers with no action — partial protection.
+5. `p=none` → monitoring-only policy; deliverability of spoofed mail governed by receiver, not the domain.
+6. Otherwise, combine SPF `-all` + DKIM alignment + `p=reject` + pct=100 → well-postured; pivot to lookalike domains (below) instead of spoofing surface.
+
+**RFC 7208 SPF evaluation budget (matters when crafting/analyzing):** 10 DNS-lookup mechanisms max (include/redirect/a/mx/ptr), 2 void-lookups max; exceeding either = `permerror` = SPF fails open for that path. Dead include-hostnames in a record are a takeover target: claim the dangling include, gain SPF-pass authority for the victim domain. Check `_dmarc`, SPF, and each include chain for expired NS during §9 analysis.
+
 ### 24.3 Subdomain Takeover
 Confirm CNAME to unclaimed service -> register resource -> verify takeover signature.
 CRITICAL: Stop and consult before going live.
@@ -73,6 +83,10 @@ See Section 15 (WAF/CDN Bypass and Origin Discovery) for the complete 8-techniqu
 - Report-uri/report-to endpoint discovery
 
 ---
+
+## 25.10 App-Store Impersonation (counterfeit apps)
+
+Brand-keyword sweep of Play Store/App Store listings: developer name vs brand owner, install-count vs review-quality mismatch, requested-permission set vs claimed function, certificate fingerprint vs vendor's published apps. Triage signals (benign → malicious): active login page + valid SSL + MX on the impersonator's domain + visual similarity + recent registration + hosting on cybercrime-associated ranges → treat as malicious cluster. Takedown path: app-store abuse form + registrar abuse + brand-protection service; the store form is usually faster than the registrar.
 
 ## 26. Collaboration and SaaS Discovery
 
@@ -149,6 +163,18 @@ Investigate npm, PyPI, Docker Hub, and other registries for supply chain threats
 
 ### Typosquat Surveillance
 - Generate typosquat candidates (dnstwist, typosquatting techniques)
+
+**Typosquat risk matrix (prioritize a candidate list; per-domain additive score):**
+
+| Signal | Points |
+|---|---|
+| ssdeep web-similarity to victim site > 50% | +40 |
+| Registered < 30 days | +30 |
+| MX record present (mail-enabled) | +20 |
+| Homoglyph/fuzzer hit (IDN tricks) | +25 |
+| Resolves to non-legitimate IP (not victim CDN) | +10 |
+
+Bands: ≥50 HIGH (immediate takedown/enforcement), ≥25 MEDIUM (monitor + consider pre-emptive registration), <25 LOW (log, re-check monthly). Add pHash screenshot comparison (perceptual-hash the rendered site vs victim's) to catch pixel-level clones that survive content changes. A fill-in takedown report: registrant/abuse contact (RDAP), registrar abuse form URL, evidence screenshot + WHOIS + DNS record set, requested action + deadline, victim-trademark reference.
 - Check availability across npm/PyPI/Docker Hub/RubyGems/Cargo/Maven
 - Analyze download counts vs legitimate package (anomaly detection)
 - Check package metadata: publisher identity, publish date, dependency tree

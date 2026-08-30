@@ -14,6 +14,19 @@
 9. **OpenSanctions** (free) - 320+ official sources: sanctions, PEPs, adverse media
 10. **Local corpus** - operator-supplied breach data
 
+### Breach-Claim Authentication (combolist vs real breach)
+
+Reporting a combolist as a "new breach" is a factual error in a deliverable — and it gets found. Distinguish:
+
+| Real breach dump | Combolist |
+|---|---|
+| Service-specific schema (consistent column order, era-plausible hash scheme, service-specific fields) | 2 columns (email:password) only |
+| Organic record counts with deletion gaps | Suspiciously round record counts |
+| Single dominant hash format per era | Mixed hash formats across rows |
+| Low cross-service credential overlap | High overlap (recycled across dumps) |
+
+Canary technique: plant unique canary addresses (`probe+<vendor>@yourdomain`) during vendor evaluations — the canary appearing in a leak both confirms collection and DATES the vendor's collection start. Breach-record *metadata* (service list, registration dates, signup IP, password-creation pattern as linkage evidence) often outvalues the credentials — which you must never touch (§1).
+
 ### HudsonRock Cavalier — Direct API Recipe (FREE)
 ```bash
 # By domain (canonical first call)

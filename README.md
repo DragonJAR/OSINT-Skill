@@ -10,12 +10,22 @@
 ## Install
 
 ```bash
-# Claude Code / OpenCode
+# Cross-agent convention (Claude Code / OpenCode)
 cd ~/.agents/skills/
+git clone https://github.com/DragonJAR/OSINT-Skill OSINT-Skill
+
+# Claude Code personal skills directory (equivalent)
+cd ~/.claude/skills/
 git clone https://github.com/DragonJAR/OSINT-Skill OSINT-Skill
 ```
 
-Folder name is `OSINT-Skill` to match the `name:` field. Strict platforms reject capitals with `"Invalid skill name"` — package as `osint-skill` for those.
+**Claude.ai:** download the repo as ZIP, then Settings → Capabilities → Skills → Upload skill.
+
+**Strict platforms** reject capitals with `"Invalid skill name"` — generate a compliant package without touching the repo:
+
+```bash
+bash scripts/package_strict.sh   # emits osint-skill-strict.zip (name: osint-skill)
+```
 
 ## Requirements
 
@@ -42,7 +52,21 @@ Research the threat actor APT-29 — attribution and recent campaigns
 Generate a bug-bounty report for the XSS I found at https://example.com/search?q=
 ```
 
-Every finding is documented with **source, URL, and confidence** (CONFIRMED / FIRM / TENTATIVE / UNCORROBORATED). Two independent T1–T4 sources are required for FIRM.
+Every finding is documented with **source, URL, and confidence** (CONFIRMED / FIRM / TENTATIVE). Two independent sources = FIRM; three or more independent corroborations = CONFIRMED.
+
+## Testing
+
+**Trigger tests** (does the skill load?):
+- Should trigger: "investigate this person", "map the attack surface of example.com", "check if this email was breached", "geolocate this photo", "trace this wallet", "busca todo de [persona]" (ES)
+- Should NOT trigger: "write a Sigma rule for this log" (defensive), "exploit this SQL injection" (offensive — refused by the authorization gate), "debug my Python script"
+
+**Smoke tests** (is the package healthy?):
+
+```bash
+bash scripts/smoke_test.sh
+```
+
+Runs the full linter, secret-scanner canaries, catalog/README claim regression checks, and size budgets. Exit 0 = healthy.
 
 ## Safety
 
@@ -52,10 +76,12 @@ This skill refuses any investigation without a documented authorization gate (§
 
 ```
 OSINT-Skill/
-├── SKILL.md                              # Skill definition (4,997 words / 5,000 budget)
-├── references/                           # 15 reference files
+├── SKILL.md                              # Skill definition (<5,000-word budget)
+├── references/                           # 16 reference files
 ├── scripts/lint.sh                       # Portable lint suite — 7 checks
-├── scripts/secret_scan.py                # Byte-exact scanner — 58 secret patterns
+├── scripts/smoke_test.sh                 # Behavioral smoke tests (8 assertions)
+├── scripts/package_strict.sh             # Kebab-case zip packager
+├── scripts/secret_scan.py                # Byte-exact scanner — 62 secret patterns
 ├── README.md / README.es.md              # English / Español
 └── LICENSE
 ```

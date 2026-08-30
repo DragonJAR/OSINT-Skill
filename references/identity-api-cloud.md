@@ -33,6 +33,11 @@ Plus generic OIDC on every alive subdomain: `/.well-known/openid-configuration`
 - OIDC discovery endpoint
 - MX record pattern (googlemail.com / aspmx.l.google.com)
 
+**Extended IdP probes:**
+- Microsoft Seamless SSO: `autologon.microsoftazuread-sso.com/<tenant>/winauth/trust/2005/usernamemixed` — Negotiate handshake errors distinguish valid vs invalid realm/user states
+- Microsoft Defender for Identity sensor API exposure: `sensorapi.<domain>` — check for unauthenticated sensor endpoints
+- Okta OAuth app probing: `/-/oauth2/<client-id>/.well-known/openid-configuration` — a 404 vs 400 response distinguishes existing vs forged client IDs (E0000004 class errors leak client existence)
+
 **Generic OIDC (Keycloak, Auth0, Ping, OneLogin, Duo):**
 - Probe every alive subdomain for OIDC config
 - Issuer/authorization_endpoint fingerprints the product
@@ -44,6 +49,10 @@ Plus generic OIDC on every alive subdomain: `/.well-known/openid-configuration`
 - S3 bucket region header correlation
 - ARN regex in JSON/HTML
 - OAuth client_id leaks (Google/MSAL patterns)
+
+### 9.3.1 Bucket Existence-vs-Listing Gate (ownership attribution discipline)
+
+A bucket that EXISTS is not evidence of ownership by the target — bucket namespaces are global and collisions are common (acme.s3.amazonaws.com can be anyone's). Attribution requires ownership proof: (a) the target's own pages link to the bucket (HTML/JS references), (b) an `AWS:SourceVpce`/`SourceArn`-bearing policy or an ARN containing the target's known Account-ID, (c) the bucket name matches a documented internal codename from OTHER primary sources. Without one of these, the finding is TENTATIVE — and listing-enumeration "exposed data" claims require READ permission actually confirmed (anonymous ListObjectsV2 succeeds), not merely a 200 on existence. An ownership-gated "no finding" beats a FP flood every time.
 
 ### 9.4 RDAP (Replaced WHOIS for gTLDs, Jan 2025)
 ICANN sunsetted WHOIS for gTLDs on January 28, 2025. RDAP (RFC 9082/9083) is now primary:

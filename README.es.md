@@ -42,7 +42,7 @@ Investiga al actor de amenaza APT-29 — atribución y campañas recientes
 Genera un reporte de bug-bounty para el XSS que encontré en https://example.com/search?q=
 ```
 
-Cada hallazgo se documenta con **fuente, URL y nivel de confianza** (CONFIRMED / FIRM / TENTATIVE / UNCORROBORATED). FIRM requiere 2 fuentes independientes T1–T4.
+Cada hallazgo se documenta con **fuente, URL y nivel de confianza** (CONFIRMED / FIRM / TENTATIVE). Dos fuentes independientes = FIRM; tres o más corroboraciones independientes = CONFIRMED.
 
 ## Seguridad
 

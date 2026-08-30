@@ -88,6 +88,11 @@ Structured methodology for analyzing email headers to trace origin, detect spoof
 3. Are the `Reply-To` and `From` addresses from the same organization?
 4. Google dork the `Message-ID` to find other emails from the same thread/server
 5. Check if the `From:` display name is impersonating a real brand (e.g., `"Apple Support" <no-reply@apple-verify.xyz>`)
+6. **Hyperlink display-text vs href mismatch (message body):** regex-extract every anchor (`<a href="URL">text</a>`); compare the visible text URL with the real href. A mismatch (`paypal.com` → `paypal-security.xyz`) is a direct phishing indicator. Legitimate mailers still do this for tracking — treat as evidence, not proof.
+7. **Authentication-pass ≠ benign gate:** SPF/DKIM/DMARC all passing proves only that the sending infrastructure is authorized for its domain — a phish riding a legitimate ESP (SendGrid, Mailchimp, compromised newsletter account) passes everything. Authentication results alone NEVER clear a message; combine with content analysis, sender-intent assessment, and §33 (false-positive framework).
+
+### Email-to-Google-Account Enrichment
+For a Gmail address, GHunt's `ghunt email <addr>` (open-source, mxrch/GHunt) returns the Google-account profile photo, name, and last public-activity timestamp, plus JSON sidecars (`*_calendar.json`, `*_reviews.json`) exposing review-location clusters and calendar timezones — a location-intelligence channel absent from header analysis. Feature set varies with Google scopes; verify output before promising it. Cross-reference with the username-enum workflow (§18) — do NOT infer a username from the email local part.
 
 ### Deliverability Intelligence
 - **MTA path analysis**: Which providers handled the email (Google, Microsoft, SendGrid, Mailchimp)?

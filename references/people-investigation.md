@@ -3,7 +3,25 @@
 ## 18. People and Social Media Investigation
 
 ### Username Enumeration
-Tools: WhatsMyName (v2 — 640+ sites at whatsmyname.pro), Sherlock, Maigret, NameCheckup, Naminter (async, 730+ sites).
+Tools: WhatsMyName (v2 — 640+ sites at whatsmyname.pro), Sherlock, Maigret, NameCheckup, Naminter (async, 730+ sites), social-analyzer (1000+ platforms, per-hit 0–100 confidence `rate`, `--filter good/maybe`, `--mode slow` for final confirmation passes).
+
+**Cross-tool independence caveat:** a hit in three different tools is often ONE WhatsMyName rule firing three times, not three independent confirmations — the underlying check is the same HTTP probe. Treat N tools agreeing as ONE source; require platform-native confirmation (profile renders, distinct content) for each claimed account (§56.6 independence test).
+
+**Distinctiveness-graded confidence:** a rare handle (`vex_morrowgate`) approaching machine-unique is a strong selector; `john123` proves nothing. Scale linkage confidence by handle entropy before counting a cross-platform match as evidence (§18.15.2 matrix).
+
+**Tool-selection logic:** prefer Maigret over Sherlock for evidence work — Maigret returns *fields* (display name, numeric ID, creation date) not booleans, which feeds §18.15.4 lifecycle analysis directly. Generate variants from the subject's own naming habit (observed separator, capitalization, leet substitutions), not only the given string.
+
+**Known tool traps:**
+- Holehe's output begins with the developer's own signature credits (Twitter/GitHub/BTC lines) — a naive parser attributes them to the target. Strip header lines before parsing.
+- Sherlock false-positive domains: boardgamegeek.com, clubhouse.com, linktr.ee, `en.wikipedia.org/wiki/Special:CentralAuth`, dailykos.com, mastodon.cloud, codesnippets.fandom.com — exclude or manually verify.
+- Telegram returns HTTP 200 "Contact @user" pages for NON-EXISTENT usernames; TikTok returns 200 with "Couldn't find this account" — status-code-only checks lie on these platforms.
+- Never infer a username from an email — only run enumeration on explicitly provided usernames (the email-local-part ≠ handle assumption fails constantly).
+
+**GHunt (Google-account enrichment, absent from earlier revisions):** `ghunt email <address>@gmail.com` yields profile photo, name, last-edit timestamp, and — critically — JSON sidecars (`*_calendar.json`, `*_reviews.json`) enabling location intelligence: review-location clusters → home-base hypothesis, calendar timezones → travel pattern. Google-account scopes and tool maintenance vary; verify the current feature set before promising output. Feed findings into §18.15.2 as one platform row.
+
+**X/Twitter identifier persistence:** the numeric user ID is permanent — resolve via `x.com/i/user/<id>`; it survives every rename. Archived t.co redirects preserve the handle at posting time: the same tweet ID resolving under two different handles = confirmed rename (username archaeology). memory.lol indexes username→account history. Numeric suffixes in handles are often postal codes, birth years, or area codes — cross-reference gazetteers before treating as noise.
+
+**Strava / fitness OSINT:** public activity heat-maps reveal training locations; privacy-zone shape analysis (visible "hole" radius around a home) localizes residence within ~250–500 m even without exact pins; segment leaderboards leak names of users who liked/kudoed; club membership gives employer/school corroboration. Ethical gate: §47 applies — pattern-of-life inference from fitness platforms for private individuals requires proportionality review (stalking-adjacent).
 - **FootprintIQ** — scans 500+ platforms for username enumeration and profile verification
 - **NameCheckr** — checks 56 sites simultaneously as secondary verification
 - **osint-namecheckers-list** (GitHub) — curated master list of 50+ username checking tools
@@ -143,6 +161,23 @@ Systematic approach to verify claims made on resumes, profiles, or applications:
 ---
 
 ## 33. False Positive Identification & Data Verification Framework
+
+### 33.0 Pivot-Priority Ladder (identity linkage, highest signal first)
+
+When an identity pivot could go many ways, spend budget in this order:
+
+1. **Numeric platform ID** (survives renames)
+2. **Email in breach + registration records** (two-source confirmation)
+3. **Phone with MNP-aware carrier inference** (§17)
+4. **Unique username across platforms** (machine-unique selector)
+5. **Distinctive username variant** (leet/separator habit)
+6. **Display name + profile-photo hash** (visual continuity)
+7. **Post-content fingerprint** (unique phrases, quotations, named entities)
+8. **Temporal co-occurrence** (posts from the same city at the same time)
+9. **Writing-style match** (stylometry — weak alone, strong with 3+ others)
+10. **Generic username** (`john123` class — never sufficient alone)
+
+**FP clustering traps (6):** kit-level similarity ≠ operator-level similarity (same phishing kit ≠ same phisher); shared hosting = shared tenant, not shared owner; recycled forum handles pass between operators; screenshot-watermark tools strip differently; automated translation inserts consistent style artifacts; paid "dossier" services resell the same stale profile to many buyers.
 
 This section provides systematic methods to detect when OSINT results are incorrect, outdated, or refer to the wrong entity.
 
@@ -353,6 +388,15 @@ Access official records for verification:
 - **Property/real estate records**: County recorder (US), Catastro (Spain), cadastro.gov.br (Brazil), land registry offices
 - **Business registry cross-referencing**: Confirm business ownership, board memberships, registered agents
 - **FOIA/public info requests**: INFOMEX (Mexico), US FOIA, EU access to documents, transparency portals
+
+**Public-records acquisition loop (when the record isn't published, force it into existence):**
+1. Check active-transparency first (already-public portals: US data.gov/APIs, Brazil Portal da Transparência/PNCP, EU open-data portals) — a filed request for public data signals ignorance and burns goodwill.
+2. Search prior responses before filing: MuckRock's request archive, Achados e Pedidos (Brazil), agency FOIA logs — prior responses teach the agency's internal vocabulary, which makes YOUR request precise.
+3. File via the official channel (FOIA.gov / Fala.BR / e-SIC / INFOMEX / agency portal). Keep scope narrow, name date ranges and record types.
+4. Leverage kit: fee-waiver justification (news-media/public-interest category), expedited-processing grounds (urgency to inform the public), know the appeal deadline per jurisdiction (US federal 90 days; states vary — NJ OPRA 45d, NY FOIL 30d).
+5. Denial→action tree: generic denial → refile narrower; "analysis required" → appeal (agencies cannot lawfully refuse for requiring analysis); personal-data redaction → appeal with proposed redaction scope; silence → administrative reclamação/complaint; Brazil CGU/CMRI 4-level appeal chain.
+6. Redaction challenges: know the 9 US FOIA exemptions and their misuse patterns; Brazil LAI Art. 31–33 equivalents.
+7. Brazil LAI stack specifics: Fala.BR is the filing portal; DataJud (CNJ API) for court cases; e-SAJ/PJe for state dockets; CruzaGrafos for network analysis over 89M+ public records; Querido Diário for municipal official gazettes; Câmara/Senado open APIs for legislative records; Lista Suja (slave-labor employers) and IBAMA/CAR/MapBiomas for environmental records; Hemeroteca Digital for OCR'd historical newspapers.
 - **Campaign contributions/political donations**: FEC (US), electoral commission records by country
 - **Voting records**: Where publicly available (jurisdiction-dependent)
 
@@ -523,6 +567,14 @@ When authenticated LinkedIn access is unavailable (the most common scenario for 
 ### 34.19 Entity Resolution Graph
 
 When multiple profiles, accounts, or records are found during a person investigation, the Entity Resolution Graph (ERG) systematically determines whether they refer to the same person or different individuals. This goes beyond the name collision scoring in Section 18.6 by creating an explicit graph of connections and evidence.
+
+#### Edge Provenance & Temporal Discipline (graph hygiene)
+
+- Provenance lives on the EDGE: every edge carries source + timestamp + Admiralty grade + confidence — the claim is the relationship, not the node.
+- Temporal validity on every edge: two directors five years apart are NOT connected during each other's tenure; an untimed graph silently asserts they are. Date-stamp edges; expired edges move to an `inactive` set (kept for history, excluded from inference).
+- **Confirmed-only view test:** if your conclusion collapses when dotted edges are hidden, it was an artefact of your weakest links — report the confirmed-only conclusion.
+- Degree vs betweenness: the frontman/figurehead sits at high degree; the real principal at moderate degree + HIGH betweenness (the bridge). A betweenness centrality pass on the confirmed-only graph is often the fastest principal-hunt.
+- Person ≠ account: model `Person —operates→ Account` explicitly; merging them makes de-anonymization claims unfalsifiable.
 
 #### Construction Process
 
@@ -778,6 +830,21 @@ When the agent detects limited context window capacity:
 
 ## §18.15 SOCMINT Deep Analysis (Social Media Intelligence)
 
+**Investigator attribution surface (before ANY logged-in platform view):** the default failure is not a leaked IP — it's being logged into a REAL account while viewing the target. Check platform viewer-notification behavior (LinkedIn "who viewed your profile", others) BEFORE visiting. Your ASN identifies your employer; TLS/browser fingerprints link your sessions across IPs (IP rotation alone is not anonymization); link-preview fetchers (Slack/Discord/Telegram unfurls) notify the subject's server — send URLs to unfurl-safe services or paste-as-text. Check the archive BEFORE visiting live. Platform research access (2026 currency): Meta Content Library (application-gated, replaced CrowdTangle), X API pay-per-use, TikTok Research API (DSA Art. 40), Reddit via Arctic Shift (Pushshift successor, maintained API) or PullPush, Bluesky Jetstream firehose + AppView (no auth), Mastodon cross-instance via search.noc.social, Telegram via t.me/s/<channel> public previews + Telegago/Telepathy search. Bellingcat coordination tooling: Coordiscope, CooRTweet, Hoaxy2. Botometer-X is archival-only.
+
+**Proportionate-posture tiers (match OPSEC to threat, not to paranoia):**
+
+| Target profile | Posture |
+|---|---|
+| Public registries, archives, news | Normal browser, no persona |
+| Logged-in platform views | Persona account, warmed up (§18 sock-puppet rules) |
+| Monitored infrastructure (actor-run sites) | VM isolation + non-datacenter egress |
+| Organized crime / state-adjacent | Compartmented hardware + a colleague who knows the case exists |
+
+Impersonation of real persons or officials is a hard legal stop — no investigation value justifies it.
+
+**Psychoprofile feed:** once raw content accumulates (posts, transcripts, timestamps), route to `references/psychoprofile.md` for personality inference with per-dimension confidence. The §18.15.1–§18.15.5 analyses below are its input stages.
+
 Deep social media intelligence methodology for advanced person investigation. This section extends Section 18 with behavioral, cross-platform, temporal, and linguistic analysis techniques.
 
 ### §18.15.1 Behavioral Pattern Analysis
@@ -1021,6 +1088,20 @@ FOR EACH relationship:
 - Recent registration (<2 years) with high capitalization
 - Nominee directors from unrelated country
 - No website, no social media, no public presence
+
+**Obfuscation-signal table (deliberate concealment, not sloppiness):**
+
+| Signal | Threshold | Reading |
+|---|---|---|
+| Nominee director with 50+ directorships | any registry | professional nominee service — ownership deliberately hidden |
+| Circular ownership loop | A→B→C→A | ownership deliberately obfuscated; map the loop, don't resolve it |
+| Jurisdiction shopping | 3+ incorporations in 12 months | re-domiciling ahead of scrutiny |
+| Identical registered addresses | ≥10 entities sharing one suite | shell farm; enumerate co-registrants — they're the REAL map |
+| Over-complete digital persona | perfect LinkedIn + stock headshots + zero organic social | likely fabricated identity for the human, not the company |
+
+**Shell likelihood score (additive):** opacity jurisdiction +3; mass-registered address +2; nominee director +2; circular ownership +3; <2yr + significant capital +1; no organic web presence +2. 0–2 low / 3–5 moderate / 6+ high — report the score WITH its components, never the bare number.
+
+**Data-broker epistemics (§33 cross-ref):** a broker record is a LEAD, never a fact. Brokers buy from each other, so "cross-checking five brokers" often yields five copies of one error wearing five hats — if you cannot identify the primary source behind a broker field, do not use that field. Known corruption modes: append-only address history (old addresses never removed), household merging (fuses same-name relatives), "relatives" = address co-occurrence, corrections that do not propagate. FCRA gate: broker data in employment/tenancy/credit/insurance decisions is a compliance violation regardless of how public the data feels — §47 proportionality applies with extra force. Free-tier bait pattern: name-only results free, the confirming field behind a paywall — treat unconfirmed broker hints as unverified.
 
 **Regulatory Red Flags:**
 - Sanctions list match: OFAC SDN, EU sanctions, UN sanctions — check via OpenSanctions (`opensanctions.org`)

@@ -2,9 +2,10 @@
 name: OSINT-Skill
 description: "Agent-agnostic open-source intelligence (OSINT) framework covering recon pipeline, subdomain and asset discovery, identity fabric, API/JS deep analysis, mobile/cloud attack surface, breach and stealer-log intel, secret hunting with validators, email/phone investigation, SOCMINT, person/corporate investigation with entity resolution and anti-hallucination gates, GEOINT/chronolocation, image, video and synthetic-media forensics, marine/air/vehicle OSINT, crypto tracing, threat-actor and dark-web/Telegram/Discord research, WAF/CDN bypass, vuln prioritization, phishing feasibility, supply chain, bug bounty reporting, and OPSEC. Use when the user asks to investigate a person or company, map a domain attack surface, check breaches or leaked secrets, geolocate an image or video, verify a deepfake, trace a wallet, research threat actors, or produce cited intelligence reports. Works with any AI agent providing web search and page reading; MCP-first with graceful degradation. Responds in the user's language."
 compatibility: "Any AI agent with web search plus page reading (Claude, GPT, Gemini, Llama, Mistral). Live queries need network access; bundled scripts need Python 3 or Bash. Works on Claude.ai, Claude Code, and the API."
+license: "Apache-2.0"
 metadata:
   author: "Jaime Restrepo — DragonJAR"
-  version: "2.3.0"
+  version: "2.4.0"
   category: "osint"
   tags: [osint, reconnaissance, threat-intel, geoint, socmint, breach-intel]
 ---
@@ -190,6 +191,7 @@ Agent Capabilities: [from Step 0.0 — list available UCI + Extended capabilitie
 Capability Gaps: [list missing capabilities and their impact]
 Search Cache: {} (track all queries to avoid duplicates)
 Circuit Breaker: ACTIVE (trip after 3 consecutive queries producing zero useful findings, including blocked/errored responses)
+**ABORT:** if the target becomes out-of-scope, the user withdraws authorization, or the circuit breaker trips twice for the same phase — stop, deliver partial findings with per-finding confidence, list unexecuted steps, and archive the result file (§50) marked PARTIAL.
 
 PHASE 1 — Broad Passive Collection (TIER 1 sources only)
   BATCH 1A (parallel — execute simultaneously):
@@ -297,22 +299,24 @@ Sock-puppet management, detectability tagging (Low/Medium/High), detection-aware
 | # | Section | Description | Reference File |
 |---|---|---|---|
 | 7 | Recon Pipeline (5 Stages) | Seed Discovery → Asset Expansion → Enrichment → Exposure Analysis → Reporting | `references/recon-pipeline.md` |
-| 8 | Asset Graph Discipline | 35 asset types, 23 edge types, typed model with provenance | `references/recon-pipeline.md` |
+| 8 | Asset Graph Discipline | 38 asset types, 25 edge types, typed model with provenance | `references/recon-pipeline.md` |
 | 9 | Identity Fabric Mapping | SSO/IdP fingerprinting, RDAP, browser fingerprinting | `references/identity-api-cloud.md` |
 | 10 | API and Auth-Map Discovery | Swagger/OpenAPI, GraphQL introspection, endpoint classification | `references/identity-api-cloud.md` |
 | 11 | JavaScript Deep Analysis | Bundler paths, sourcemap detection, secret-pattern catalog scan | `references/identity-api-cloud.md` |
 | 12 | Mobile Attack Surface | Android/iOS/React Native/Flutter detection | `references/identity-api-cloud.md` |
-| 13 | Cloud Attack Surface | Bucket enumeration, 19 cloud-native fingerprints, K8s | `references/identity-api-cloud.md` |
+| 13 | Cloud Attack Surface | Bucket enumeration, 20 cloud-native service fingerprints, K8s | `references/identity-api-cloud.md` |
 | 14 | Breach and Leak Intelligence | HudsonRock, HIBP, DeHashed, IntelX, 10 sources | `references/breach-waf-vuln.md` |
 | 15 | WAF/CDN Bypass | 8 origin-discovery techniques, confidence levels | `references/breach-waf-vuln.md` |
 | 16 | Vulnerability Prioritization | CISA KEV +50, EPSS +30, P0-P3 tiers | `references/breach-waf-vuln.md` |
 | 17 | Email and Phone | Harvesting, security audit, phone intel, header forensics | `references/email-phone.md` |
 | 18 | People and Social Media | Username enumeration (640+ sites), SOCMINT deep analysis, face search | `references/people-investigation.md` |
+| `references/psychoprofile.md` | Personality inference from public behavior: MBTI/Big-Five markers, writing-style quantification, confidence by data-point count, ethics gate |
+| `references/strategic-assessment.md` | Multi-actor event assessment: 4-layer stakeholder scan, n×n interaction matrix, scenario projections with watch signals, fact-class discipline |
 | 19 | GEOINT | AI geolocation, EXIF, shadow analysis, chronolocation, satellite | `references/geoint-forensics.md` |
 | 20 | Image/Video Forensics | Reverse image (10+ engines), ELA, synthetic media, C2PA | `references/geoint-forensics.md` |
 | 21 | Cryptocurrency | Multi-chain, DeFi, mixer tracing, exchange profiling | `references/crypto-threat-darkweb.md` |
 | 22 | Threat Actor | 7-step workflow, attribution, 20+ country pivots | `references/crypto-threat-darkweb.md` |
-| 23 | Dark Web + Telegram | Tor discovery, Telegram OSINT (50+ tools), Discord | `references/crypto-threat-darkweb.md` |
+| 23 | Dark Web + Telegram | Tor discovery, Telegram OSINT toolkit, Discord | `references/crypto-threat-darkweb.md` |
 | 24 | Phishing Infrastructure | Feasibility shortlist, SPF/DMARC matrix, pretext templates | `references/phishing-advanced.md` |
 | 25 | Advanced Techniques | gRPC/WebSocket, serverless, WebRTC, WAF fingerprinting | `references/phishing-advanced.md` |
 | 26 | Collaboration and SaaS | Notion, Confluence, Slack/Discord/Telegram discovery | `references/phishing-advanced.md` |
@@ -370,7 +374,7 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 |---|---|
 | `references/wordlists.md` | Probe paths, bucket permutations, vendor fingerprints, country dorks, disposable domains |
 | `references/sources.md` | Tier 1/2/3 source tables, signup URLs, ask-the-user prompt templates |
-| `references/regex-catalog.md` | Secret-pattern catalog (68 patterns), endpoint extraction, anti-block detection |
+| `references/regex-catalog.md` | Secret-pattern catalog (59 tagged patterns), endpoint extraction, anti-block detection |
 | `references/validators.md` | Read-only secret validators (15+ providers) and enumeration workflows |
 | `references/recon-pipeline.md` | 7-8: Recon pipeline, asset graph discipline, URL-pattern library |
 | `references/identity-api-cloud.md` | 9-13, 38: Identity fabric, API/JS discovery, mobile, cloud, MCP + AI agent workflows |
@@ -381,18 +385,12 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 | `references/crypto-threat-darkweb.md` | 21-23 (+§22.4, §23.5): Crypto, threat actors, dark web, Telegram/Discord |
 | `references/phishing-advanced.md` | 24-27, 35: Phishing, advanced techniques, SaaS discovery, sector recon, supply chain |
 | `references/reporting-bugbounty.md` | 4, 28-32, 39, 50, 53-54: Reporting, bug bounty, tools, evidence, self-tests, anti-patterns, persistence, maintenance, OPSEC |
-| `references/investigation-protocols.md` | 42-49, 51-52: Contradiction, quality gate, URL validation, freshness, adversarial, privacy, multi-target, JSON schema, anti-block, multi-agent |
+| `references/investigation-protocols.md` | 42-49, 51-52, 55-57: Contradiction, quality gate, URL validation, freshness, adversarial, privacy, multi-target, JSON schema, anti-block, multi-agent, troubleshooting, analytic standards, swarm/insight/depth-score |
 
 ---
 
 ## Changelog
 
-### v2.3.0 — Spec Compliance, Language Adaptation, Integrity Fixes
+### v2.4.0 — Cross-Skill Integration + Testing
 
-Agent Skills spec: description rewritten to WHAT + WHEN trigger format under the 1024-char limit; added `compatibility` and `metadata` frontmatter. `name` matches the on-disk folder `OSINT-Skill` (linter enforces exact-case match). Added the Language Adaptation Rule (respond in the user's language; query in the target-optimal language). Fixed all orphaned cross-references (reliability tiers, output format, mislocated §40.x/§44/§51 pointers); resolved the §4 namespace collision; added §50 (Result Persistence) and §53 (Skill Maintenance) canonical numbers; swapped §31/§32 labels to match the reference file; reordered §22.4 and §49 for sequential numbering. Source-tier accuracy: SecurityTrails/FOFA/ZoomEye to Tier 2; HIBP corrected; PhoneInfoga fixed. DRY: removed duplicated execution plans, consolidated the LinkedIn strategy into §40.1, merged duplicate §43 threshold tables. `secret_scan.py`: deduped Mailgun, added 6 catalog patterns, efficient pruning, UTF-8. `lint.sh`: rewritten — portable; enforces namespace, cross-refs, frontmatter, name/folder identity, DRY. Retired stale guidance: Google `cache:`, LinkedIn public directory, "48-pattern" counts. §22.5 MENA + §22.6 Africa country pivots added.
-
-Author: Jaime Restrepo — DragonJAR.
-
-### v2.2.0 — DRY Refactoring + 3 New Capabilities
-
-Progressive-disclosure refactor: 1,788 → ~500 lines; methodology moved to reference files with "See `references/<reference-file>.md` Section X" cross-references. New: §18.15 SOCMINT Deep Analysis, §34.20 Corporate Investigation, §54 Investigator OPSEC, investigation type #18 (Corporate). All existing sections verified intact. Author: DragonJAR SAS.
+Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, dork catalog, 45-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, smoke tests, strict-packaging script.

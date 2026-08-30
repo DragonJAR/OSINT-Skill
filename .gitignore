@@ -11,3 +11,4 @@ osint-lint.*/
 .env.local
 
 ignorar/
+ignorar-analysis-report.md

@@ -1,4 +1,4 @@
-# Secret Pattern Catalog (68 patterns: 57 secret + 11 extraction/identifier)
+# Secret Pattern Catalog (63 tagged secret patterns — 62 mirrored in scripts/secret_scan.py, 1 catalog-only — plus 10 extraction/identifier helpers; 73 entries total)
 
 ## Usage
 Scan any text (JavaScript, HTML, config files, source code, emails, documents) for these patterns. Each pattern includes severity based on potential impact.
@@ -503,3 +503,23 @@ Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/12
 ```
 
 **Rule**: Do NOT rotate User-Agent for sources that block based on IP/TLS fingerprint. Only rotate for simple UA-based blocking. See Section 51 for the full anti-block protocol.
+
+### Bitcoin Address - P2PKH (LOW)
+```
+\b1[1-9A-HJ-NP-Za-km-z]{25,34}\b
+```
+
+### Bitcoin Address - P2SH (LOW)
+```
+\b3[1-9A-HJ-NP-Za-km-z]{25,34}\b
+```
+
+### Bitcoin Address - Bech32 (LOW)
+```
+\bbc1[a-z0-9]{39,59}\b
+```
+
+### Monero Address (LOW)
+```
+\b[48][0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b
+```

@@ -34,6 +34,22 @@ Add depth to discovered assets.
 - GitHub code-search dorking (13 dork templates + the secret-pattern catalog - see references/regex-catalog.md)
 - JavaScript deep analysis (sourcemaps, secrets, endpoints, internal hosts)
 - SSO/IdP fingerprinting (see Section 9)
+
+**Shodan C2-framework query dictionary (attribute infrastructure without touching it):**
+
+| Framework | Shodan query |
+|---|---|
+| Cobalt Strike | `product:"Cobalt Strike Beacon"` |
+| Covenant | `http.html:"Covenant" http.title:"Covenant"` |
+| Sliver | `ssl.cert.subject.cn:"multiplayer" ssl.cert.issuer.cn:"operators"` |
+| Havoc | `http.html_hash:-1472705893` |
+| Generic redirector | `asn:AS<NNNNN> http.title:"Redirector"` |
+| Cert-CN pivot | `ssl.cert.subject.CN:"<cn>"` |
+| Host-key fingerprint pivot (origin behind CDN/Tor) | `ssh.fingerprint:"..."` / `ssl.cert.fingerprint:"..."` |
+
+Cross-reference hits with VirusTotal/hashes (Section 12) and the C2 chatter feeds (crypto-threat-darkweb §23). Censys equivalents use `services.tls.certificates.leaf_data.subject` / `services.ssh.server_host_key` syntax.
+
+**New-certificate watch (lookalike pre-detection):** Certstream (`wss://certstream.calidog.io/`) streams every CT-log issuance in real time; filter by Levenshtein similarity ratio ≥0.75–0.8 against watched domains + brand keywords to flag lookalike certificates at issuance — the earliest possible phishing warning. crt.sh niceties: `exclude=expired` param; tldextract-based exclusion of legitimate same-brand certs reduces false positives (§35 in phishing-advanced for the response playbook).
 - API discovery (Swagger, GraphQL, Postman - see Section 10)
 - Secrets beyond GitHub (Postman workspaces, Stack Exchange, Trello/Notion/Atlassian)
 - Vendor product fingerprinting (22 vendors - see references/wordlists.md)
@@ -127,7 +143,9 @@ Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate 
 | Physical | location, vehicle, vessel, aircraft |
 
 ### Edge Types (expanded)
-RESOLVES_TO, HOSTED_ON, IN_NETBLOCK, BELONGS_TO_ASN, LISTED_IN_CERT, OWNED_BY, ALIAS_OF, BREACHED_FROM, EMPLOYED_BY, HOSTS_REPO, TYPOSQUAT_OF, EXPOSES, REQUIRES_AUTH, LEAKS_SCHEMA, CONTAINS_SECRET, TALKS_TO_HOST, HAS_SOCIAL_ACCOUNT, LOCATED_AT, REGISTERED_TO, COMMUNICATES_VIA, USES_SERVICE, DEPLOYED_ON, VISUAL_LINK
+RESOLVES_TO, HOSTED_ON, IN_NETBLOCK, BELONGS_TO_ASN, LISTED_IN_CERT, OWNED_BY, ALIAS_OF, BREACHED_FROM, EMPLOYED_BY, HOSTS_REPO, TYPOSQUAT_OF, EXPOSES, REQUIRES_AUTH, LEAKS_SCHEMA, CONTAINS_SECRET, TALKS_TO_HOST, HAS_SOCIAL_ACCOUNT, LOCATED_AT, REGISTERED_TO, COMMUNICATES_VIA, USES_SERVICE, DEPLOYED_ON, VISUAL_LINK, SHARES_NS_WITH, SHARES_MX_WITH
+
+Pivot rule for the shared-infrastructure edges: domains sharing name servers or mail servers (especially on niche providers) cluster under one operator even when WHOIS is redacted — enumerate all domains on the same NS/MX pair via passive-DNS sources (§8.3) to expand the cluster.
 
 ### Discipline Rules
 - Every discovery is a typed asset, never a free-floating string
@@ -229,6 +247,17 @@ FALLBACK = "CC-MAIN-2025-43"
 ```
 
 **Wayback CDX header note:** the stream mode (`output=text&fl=original`) returns one URL per line and is much faster than JSON for large domains. Use text-stream with a 50 000-record cap and reject lines starting with `error`, `<html`, or empty.
+
+### 8.4 Persistent Recon & Delta Diffing
+
+One-shot recon measures a moment; a stable store measures change:
+
+- Write every run's results to a per-target store at a STABLE (non-timestamped) path: `recon/<domain>.db` (SQLite or JSONL).
+- On re-run, diff against the store and emit ONLY what is new (new subdomains, new open ports, new cert issuances, changed page bodies) — turning repeated recon into continuous attack-surface monitoring.
+- Wildcard/parking detection: hash page bodies (SHA-256) and group hosts by `body_hash` — hosts serving identical content are wildcard-DNS or parked pages, and the shared-hash group lets you discount whole clusters at once.
+- Passive/active split for authorization (§1): passive modules (CT logs, code repos, asset DBs, §8.3 registry) are invisible to the target and run on any authorized engagement; active modules (zone transfers, vhost probing, spiders, fuzzing) are detectable — authorized targets only.
+- Record the exact command (`--cmd` convention) with each result set so a report can reproduce its own input.
+- Deferred-pivot pattern: when a pivot exceeds the current budget, record it as a resumable queued item in the result file (§50 in investigation-protocols.md) instead of losing it.
 
 ### Pattern 1: JSON API via web_scrape
 

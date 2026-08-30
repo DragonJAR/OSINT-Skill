@@ -354,6 +354,8 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 
 ### 51.3 Source Fallback Matrix
 
+**Source-removed fallback (federal data 2025–26 removals):** dataset gone from its origin → rescue mirrors first (LIL Data.gov archive, Data Rescue Project, End of Term Web Archive, RestoredCDC) → Wayback → re-derive from an upstream aggregator. Check that a dataset still EXISTS before citing it — a dead link in a deliverable is the same class of error as a wrong number.
+
 | Primary | Fallback 1 | Fallback 2 | Fallback 3 |
 |---|---|---|---|
 | TrueCaller | Google dork snippets | NumLookup | Sync.me |
@@ -436,3 +438,169 @@ Multiple AI agents on same investigation. Advanced — most investigations use s
 > - **Country-specific pivots:** §40.6.5 (person-specific) and §22.3/§22.4 in `references/crypto-threat-darkweb.md` (corporate/general)
 > - **Sub-investigation spawning triggers, budgets, and constraints:** SKILL.md Step 0.3 (canonical table)
 > - **Per-source rate limits:** §51.4 below
+
+---
+
+## §55. Skill Troubleshooting
+
+Problem-first reference for failed or degraded investigations. Diagnose by symptom, not by tool.
+
+### "No results found" for a target that clearly has a footprint
+- **Cause:** queries too narrow, wrong language for the target, or the search cache is suppressing near-duplicates too aggressively.
+- **Solution:** (1) Re-run with target-language templates (`references/wordlists.md`, Smart Query Generator). (2) Check the cache log for premature normalization — `site:` variants must NOT collapse distinct engines. (3) Broaden Phase 1 before deepening: one anchor at a time (name OR domain OR email — never all three ANDed).
+
+### Registry reports MISSING web_search
+- **Cause:** the runtime exposes browsing only as a browser tool, not a callable search.
+- **Solution:** declare the gap, then fall back to LEVEL 3 (Step 0.0.D): locate public search UIs, extract via web_scrape. If web_scrape is also missing, stop — per the Gap Handling rules, OSINT is not possible; tell the user exactly what to enable.
+
+### Sources return 403 / CAPTCHA / consent walls
+- **Cause:** anti-bot or regional blocking (see §51).
+- **Solution:** run the block-detection patterns (`references/regex-catalog.md`, Anti-Bot section) on the scraped page; switch to the source's fallback in `references/sources.md`; rotate to Tier 1 equivalents; never hammer a blocked source (rate limits, §51.4). Treat 401/403/429/CAPTCHA/login-walls as a **stop signal**, not a challenge — the documented escalation order is: slow down + identify → official API/RSS/export → documented authorization → stop. Stealth plugins, fingerprint spoofing, proxy rotation, and CAPTCHA solvers are prohibited.
+
+### Agent skipped Step 0.0 and started searching immediately
+- **Cause:** the user's message looked like a single simple lookup, so the router was treated as optional.
+- **Solution:** re-issue with an explicit instruction: "Follow OSINT-Skill Step 0 exactly — output the Agent Capability Registry first." If it recurs, phrase the user prompt as "Use the OSINT-Skill to investigate X" (explicit skill naming raises trigger reliability).
+
+### Findings contradict each other / confidence looks inflated
+- **Cause:** single-source assertions, T5/T6-only support, or circular reporting.
+- **Solution:** apply §42 (contradiction resolution) and §33.2 downgrade rules; any T5/T6-only claim stays TENTATIVE; re-derive provenance chains (§2.2). Run the circular-reporting check: order the publication dates of every corroborating source; if one predates the rest and the others share phrasing (or a copied typo), you have ONE source wearing N hats.
+
+### secret_scan.py returns nothing on a file full of secrets
+- **Cause:** encoding not UTF-8, file >10 MB (skipped), or secrets only match context-conditional catalog patterns that are catalog-only by design.
+- **Solution:** check stderr for `skipped` warnings; re-run per file; consult the catalog for the contextual variants the scanner intentionally omits.
+
+### Skill loads but output ignores the §2.2 citation format
+- **Cause:** instructions buried — the model read the router but not the framework.
+- **Solution:** re-prompt citing the section numbers explicitly ("Apply Step 0.4 rule 7 and §2.2"). Persistent cases: file a bug report with the transcript excerpt.
+
+---
+
+## §56. Analytic Standards (ICD-203 Discipline)
+
+Standards for converting collected facts into assessments without inflating certainty. Apply whenever the investigation produces conclusions, not just data.
+
+### §56.1 Likelihood Bands (estimative language)
+
+Every analytic judgment carries a likelihood from a fixed ladder — never invented percentages:
+
+| Band | Phrase | Probability |
+|---|---|---|
+| Almost no chance | remote | ~5% |
+| Very unlikely | highly unlikely | ~10% |
+| Unlikely | unlikely (probably not) | ~20% |
+| Roughly even chance | even odds | ~45–55% |
+| Likely | likely, probably | ~70% |
+| Very likely | highly likely, almost certain | ~85% |
+| Almost certain(ly) | near certainty | ~95% |
+
+Rules: (1) never express 0% or 100% certainty from open sources; (2) probability (what happened) is graded separately from confidence (why we think so); (3) the word "possible" is banned from conclusions — everything is possible; the ladder exists to force discrimination.
+
+### §56.2 Claim Taxonomy in Reporting
+
+Tag every claim in the deliverable:
+- **Observation** — what a source lists/shows: "the domain was registered 2024-03-01."
+- **Inference** — what it indicates: "the registration timing suggests a campaign launch."
+- **Assessment** — our analytic judgment: "we assess the actor is testing infrastructure."
+"A appears to be X" is inference masquerading as observation — tag it honestly.
+
+### §56.3 Analysis of Competing Hypotheses (ACH)
+
+1. List all plausible hypotheses, including **deception** ("the evidence was planted to mislead").
+2. Build a matrix: evidence rows × hypothesis columns; mark consistent/inconsistent.
+3. The winner is the hypothesis with the FEWEST inconsistencies — not the most confirmations.
+4. Evidence consistent with every hypothesis has zero diagnostic value; discard it from the decision.
+5. Report the runner-up and what evidence would resurrect it.
+
+### §56.4 Deliverability Gate (5W1H)
+
+Before delivering: Who / What / When / Where / Why / How — each answered or explicitly marked not-found. Why and How are the most-missing; an investigation that answers only Who/What/When is a data dump, not intelligence.
+
+### §56.5 Counter-Evidence Protocol
+
+For each key finding: formulate the opposing hypothesis, search for evidence that supports it, and document the search. If nothing credible is found, confidence may be upgraded — the upgrade is justified by the failed disconfirmation, not by repetition of the original sources.
+
+### §56.6 Independence Test
+
+Before counting a second source as corroboration: **would source B still exist if source A were deleted?** If both trace to one press release, one wire feed, one broker file, or one WhatsMyName rule firing in two tools, they are ONE source. The rule-of-three requires three sources that pass this test, not three URLs.
+
+**Identity-linkage strength ladder (per evidence class):**
+
+| Evidence | Linkage strength |
+|---|---|
+| Exact username match across platforms (distinctive handle) | High |
+| Same email in breach data + platform registration | High |
+| Similar username + shared metadata (bio fragments, linked photos) | Medium |
+| Co-occurring infrastructure (same IP/host at same time) | Medium |
+| Temporal correlation of account creation | Low–Medium |
+| Generic username (`admin`, `test`, `john123`) | Excluded from linkage entirely |
+
+Any linkage above FIRM requires ≥2 independent sources from different classes in this table; manually spot-check 10–20% of bulk correlations before trusting an automated merge.
+
+### §56.7 Anti-Patterns
+
+- **Source laundering:** "multiple sources say X" when all cite one origin. Trace citations to the primary; cite only the primary plus independent confirmations.
+- **Currency confusion:** treating old data as current. Every source gets an access date at citation time; §45's decay table governs when it expires.
+- **Pivot drift:** a chain of five 90%-confident pivots compounds to ~59% — worse than a coin flip. Re-anchor from a primary source after any chain longer than three hops.
+
+### §56.8 Per-Datatype Decay Table
+
+| Claim type | Usable window |
+|---|---|
+| Stock price / short-lived market data | 1 month |
+| EPS estimates, quarterly financials | 3 months |
+| Tech stack / roadmap | 6 months |
+| Ownership, corporate structure | 12 months |
+| Legal status, litigation | 12 months |
+| Biographical facts | Rarely expires (re-verify on use) |
+
+Inline tag at recording time: `(src: primary|secondary, n: N, conf: high|med|low, date: YYYY-QN)`.
+
+### §56.9 Investigation Framing (pre-collection)
+
+Rewrite "investigate X" into: subject + decision the user will make + settling condition. Write the negative ("what result would mean NO") before searching — a question with no possible negative answer is unfalsifiable and must be reframed. Grade every source on the Admiralty two-axis model (reliability A–F of the source *you touched*, credibility 1–5 of the specific information), recorded as e.g. `B2`.
+
+---
+
+## §57. Advanced Collaboration Patterns
+
+### §57.1 Swarm Recipe (bounded parallel fan-out)
+
+For large person/domain investigations with paid-actor budgets:
+
+1. Coordinator plans only — never scrapes. Partition by platform, not by technique: (a) content/transcript platforms, (b) Facebook-deep, (c) social platforms, (d) regional/TikTok, (e) deep research.
+2. Each sub-agent is pre-loaded with ALL known data (anchors, prior findings, dedup keys) and writes results to a per-task file (`task_<n>.jsonl`).
+3. Budget caps: per-agent cost cap (e.g. $0.15) and total cap (e.g. $0.50) declared in the plan; agents abort at cap and report partials.
+4. Stagger parallel launches (5–10 s) to avoid rate-limit stacking on shared egress IPs.
+5. Merge step deduplicates cross-engine URLs grouped by platform before Phase 4 reporting.
+
+### §57.2 Insight Rounds (analysis delegation)
+
+When collection saturates, run cold-start analysis agents in rounds:
+- **Round 1 — pattern discovery:** contradiction scan, structural anomalies, missing entities, hypothesis stress-test.
+- **Round 2 — contradiction resolution:** produces second-order insights (why the contradiction exists).
+- **Round 3 — strategic synthesis:** game-theoretic or structural reading.
+Each insight carries: Observation → Pattern → Inference → Confidence → "what would change this". Rounds must escalate abstraction (event → mechanism → structure); three rounds at the same level is a failure. A Level-Up Check blocks reporting if the declared analysis depth was not reached.
+
+### §57.3 Dossier Depth Score (completeness gate)
+
+Weighted score for person-dossier deliverables:
+
+| Dimension | Weight |
+|---|---|
+| Career / professional history | 0.20 |
+| Identity verification | 0.15 |
+| Psychoprofile (see `references/psychoprofile.md`) | 0.15 |
+| Digital footprint | 0.15 |
+| Network / associations | 0.10 |
+| Contact surface | 0.10 |
+| Legal / regulatory | 0.08 |
+| Physical / location | 0.07 |
+
+Gate: score ≥8/10 AND all mandatory coverage checks pass AND source diversity ≥3 independent source classes. Stopping criteria: hard cap of 3 completeness cycles; plateau detection (score delta <0.5 between cycles → stop). Diagnosis matrix: deep-but-narrow → widen entities; wide-but-shallow → deepen the top-3 dimensions; both-failed → re-plan Phase 1 anchors.
+
+### §57.4 Evidence Gates for Special Content
+
+- **Fabricated leak/breach claims:** ransomware groups and forum posters fabricate breaches for extortion. A claim is a LEAD until the data itself is verified against known records and timestamps. Never upgrade confidence on claim-frequency alone.
+- **Audio deepfake verdicts:** require codec provenance (G.711/AMR mask artifacts) and minimum duration (>3 s); genuine VoIP speech can mimic deepfake artifacts — never report a verdict without both.
+- **Screenshot evidence:** fabricated screenshots are built in browsers, not image editors — check layout, font rendering, and interface-version anachronisms (buttons that didn't exist on the claimed date).
+- **Reverse-image negatives:** "no reverse-image hits" ≠ unique/original — the image may simply be uncatalogued. State coverage limits of each engine used.

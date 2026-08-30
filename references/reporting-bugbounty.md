@@ -490,6 +490,50 @@ When resuming a previous investigation:
 | Disposable email | Investigate user@guerrillamail.com | Detects disposable domain, flags as high fraud indicator |
 | Ported number | Investigate a ported mobile number | Notes portability, verifies current carrier, does not assume carrier from prefix |
 
+## §53.5 Report Discipline & Risk Quantification
+
+### Claim Taxonomy + Estimative Language (per §56.1/§56.2)
+
+Tag every claim in the deliverable: **Observation** (a source lists/shows), **Inference** (indicates/implies), **Assessment** ("we assess"). "Appears to be" is inference masquerading as observation. Probability ladders come from §56.1; confidence (why we think so) is graded separately from probability (what happened). Negative findings are first-class output: "we found no X, searched Y sources on Z dates" belongs in the report.
+
+### Exposure Risk Score (0–100, board-safe)
+
+Independent-evidence combiner: `score = 1 − Π(1 − wᵢ)` where each finding carries weight wᵢ ∈ [0,1] by severity class (CRIT 0.9 / HIGH 0.7 / MED 0.4 / LOW 0.15). Property: N medium findings never inflate a single critical — the product of independent misses is the honest model. Ownership-tier confidence ceilings: first-party-confirmed findings score fully; third-party-attributed findings cap at their attribution confidence (no proof marker = cap 0.6). Dollar-loss model for board conversations: $150–200 per exposed record (IBM/verizon class benchmarks), take the MAX across sources, never the sum (the same record in five breaches is one record). Hero tri-state honesty on the executive one-pager: SECURE / AT RISK / UNKNOWN — UNKNOWN is a valid, defensible state.
+
+### STIX 2.1 Dossier (threat-actor deliverables)
+
+```json
+{
+  "type": "threat-actor",
+  "spec_version": "2.1",
+  "id": "threat-actor--<uuid>",
+  "name": "<group>",
+  "aliases": ["<vendor names>"],
+  "sophistication": "novice|practitioner|expert|innovator|strategic",
+  "resource_level": "individual|club|team|contest|organization|government",
+  "primary_motivation": "financial-gain|espionage|ideology|coercion|dominance|disruption",
+  "threat_actor_types": ["<types>"]
+}
+```
+Link to IntrusionSet SDOs via `attributed-to` relationships; carry the §22.2 confidence qualifier in a `confidence` field (0–100 per STIX, map Med≈50). TLP classification on the STIX bundle itself (TLP:CLEAR/AMBER/GREEN/RED).
+
+### Lead-Sheet Schema (10 mandatory sections — applies to every investigation deliverable)
+
+1. Metadata table (case id, scope, dates, **first online appearance** of the subject)
+2. Question framed (subject + decision + settling condition, §56.9)
+3. Observable-clue list (observations NEVER mixed with interpretation)
+4. Candidates/findings table with confidence
+5. **Confidence rationale** ("why this level and not higher/lower — what evidence would raise it")
+6. Follow-up questions a human can act on today
+7. **Limitations section** — a section that says "no findings" is more useful than a missing section
+8. Withheld-details register (what was deliberately not published, and why)
+9. Verdict on the 5-value scale: Confirmed / Partially confirmed / Inconclusive / Disputed / False ("Inconclusive" is a valid finding, not a failure)
+10. Chain-of-custody: dual-archive (archive.today AND archive.org), SHA-256 hash, UTC collection log
+
+### Prediction Matrix + Watch Signals
+
+When the investigation informs an ongoing risk (fraud ring, sanctioned entity, leak campaign), close with a prediction matrix: likely next moves, timeline, alternative scenarios with §56.1 probabilities, and the named feed where the confirming/refuting signal appears FIRST (see `references/strategic-assessment.md` for the full schema). The watch-signal table is the hand-off from investigation to monitoring.
+
 ## §53. Skill Maintenance Protocol
 
 > **DRY Note:** This is the canonical definition of §53. SKILL.md §6 maps §53 to this section; this section contains the authoritative procedures.
@@ -563,3 +607,21 @@ When zipping or uploading the skill (Claude.ai Settings > Capabilities > Skills,
 - [ ] Run `echo "AKIAIOSFODNN7EXAMPLE" | python3 scripts/secret_scan.py` — the scanner must work before shipping
 - [ ] `references/` and `scripts/` are included in the archive
 - [ ] The version in `metadata.version` and the latest Changelog entry in SKILL.md match
+
+### Changelog (canonical version history)
+
+### v2.4.0 — Cross-Skill Value Integration + Testing Infrastructure
+
+New reference files: `references/psychoprofile.md` (personality inference: MBTI/Big-Five behavioral markers, writing-style quantification, confidence per data-point count, stop-and-extract rule, ethics gate). investigation-protocols.md: §55 Skill Troubleshooting (problem-first error/cause/solution catalog), §56 Analytic Standards (ICD-203 likelihood bands, observation/inference/assessment taxonomy, ACH with deception hypothesis, 5W1H deliverability gate, counter-evidence protocol, independence test, source-laundering/currency-confusion/pivot-drift anti-patterns, per-datatype decay table, Admiralty grading), §57 Advanced Collaboration (swarm recipe with budget caps, insight rounds with abstraction escalation, Dossier Depth Score with stopping criteria, special-content evidence gates: fabricated-leak/audio-deepfake/screenshot/reverse-image-negative). crypto-threat-darkweb.md: §21.9 free wallet-clustering stack (WalletExplorer/OXT/Blockstream/mempool.space; common-input-ownership, consolidation, peel-chain heuristics; address-format decode; OFAC SDN gate), §21.10 fiat payment rails (IBAN mod-97, jurisdiction mismatch, EMI bank codes), ransomware leak-site feeds (ransomwatch/ransomware.live/RansomLook/DarkFeed), stealer family fingerprinting (StealC/Vidar/RedLine/Lumma), vendor alias crosswalk, keyword-variant watchlists + psbdmp, leak-claim verification gate. geoint-forensics.md: tiered clue-elimination cascade with negatives, falsification-before-caption, imagery dating (Sentinel-2/FIRMS/Esri Wayback), Overpass `around` pinning + country-sign shortcuts, C2PA provenance-vs-detection stack (hard/soft binding, detector-disagreement rule), quantified deepfake-audio indicators (4–8 kHz contrast, pitch jitter, codec/duration preconditions), platform metadata-strip matrix, grid-composite video tradecraft, evidentiary ordering + publication floor, MOVINT durable identifiers (ICAO hex/IMO/LEI) + dark-fleet verification gates + Equasis. people-investigation.md: pivot-priority ladder + 6 FP clustering traps, graph edge-provenance/temporal discipline + confirmed-only test, registry-variance corporate doctrine (company-number rule, charges, officer pivots, GLEIF, shell score), obfuscation-signal table, data-broker epistemics + FCRA gate, username-enum epistemics (cross-tool independence, distinctiveness grading, Holehe/Sherlock/Telegram/TikTok traps, GHunt sidecars), X/Twitter identifier persistence + memory.lol, Strava OSINT with ethics gate, investigator attribution surface + proportionate-posture tiers + 2026 platform access currency. recon-pipeline.md: §8.2 CORS proxy chain, §8.3 11-source subdomain/endpoint registry with Common Crawl dynamic index resolution, §8.4 persistent recon & delta diffing (stable store, body-hash wildcard detection, passive/active split), Shodan C2 query dictionary, Certstream+Levenshtein new-cert watch, SHARES_NS_WITH/SHARES_MX_WITH edges, Stage 5.1 CLI confirmation chain (httpx→naabu→nuclei→ffuf→byp4xx). phishing-advanced.md: composite SPF spoofability priority tree + RFC 7208 lookup budget + dead-include takeover, weighted typosquat risk matrix with pHash + takedown template. breach-waf-vuln.md: combolist-vs-breach discriminator + canary technique. email-phone.md: href/display-text mismatch check, auth-pass ≠ benign gate, GHunt enrichment. validators.md: Chinese-platform endpoints (Bilibili/Zhihu/Weibo with required headers + scoring), archive snapshot integrity (capture-spoofing, domain handoff, robots laundering, redundancy rule), source-currency convention with sunset table. wordlists.md: 45-dork Google catalog by risk tier (9 categories) + execution discipline, JARM/favicon pivot notes, suspicious-port watchlist. New scripts: `scripts/smoke_test.sh` (behavioral smoke tests: lint, scanner canaries, catalog-claim regression, README claims, budgets), `scripts/package_strict.sh` (kebab-case zip packager for strict platforms). SKILL.md: changelog relocated here (word headroom), numeric claims corrected (38 asset types, 20 fingerprints, 59 patterns), `license: Apache-2.0` frontmatter, abort/rollback block, router rows for new files. Also in v2.4.0: public-records acquisition loop (FOIA leverage kit + Brazil LAI stack with denial→action tree) in people-investigation §34.5; §53.5 Report Discipline (exposure risk score with independent-evidence combiner + $-loss model + hero tri-state, STIX 2.1 dossier schema, 10-section lead-sheet schema with 5-value verdict scale, prediction matrix + watch signals); claim-type triage for image verification; extended IdP probes (Seamless SSO Negotiate, MDI sensorapi, Okta OAuth client probing); bucket existence-vs-listing ownership gate; app-store impersonation checks; 4 wallet-address patterns in catalog+scanner (63/62); 23 new Tier-1 sources (ransom feeds, wallet clustering, East Asia/Brazil registries, rescue mirrors, MuckRock/RCFP, GDELT/api.data.gov, Equasis, Arctic Shift, memory.lol, GHunt, Fala.BR).
+
+Author: Jaime Restrepo — DragonJAR.
+
+### v2.3.0 — Spec Compliance, Language Adaptation, Integrity Fixes
+
+Agent Skills spec: description rewritten to WHAT + WHEN trigger format under the 1024-char limit; added `compatibility` and `metadata` frontmatter. `name` matches the on-disk folder `OSINT-Skill` (linter enforces exact-case match). Added the Language Adaptation Rule (respond in the user's language; query in the target-optimal language). Fixed all orphaned cross-references (reliability tiers, output format, mislocated §40.x/§44/§51 pointers); resolved the §4 namespace collision; added §50 (Result Persistence) and §53 (Skill Maintenance) canonical numbers; swapped §31/§32 labels to match the reference file; reordered §22.4 and §49 for sequential numbering. Source-tier accuracy: SecurityTrails/FOFA/ZoomEye to Tier 2; HIBP corrected; PhoneInfoga fixed. DRY: removed duplicated execution plans, consolidated the LinkedIn strategy into §40.1, merged duplicate §43 threshold tables. `secret_scan.py`: deduped Mailgun, added 6 catalog patterns, efficient pruning, UTF-8. `lint.sh`: rewritten — portable; enforces namespace, cross-refs, frontmatter, name/folder identity, DRY. Retired stale guidance: Google `cache:`, LinkedIn public directory, "48-pattern" counts. §22.5 MENA + §22.6 Africa country pivots added.
+
+Author: Jaime Restrepo — DragonJAR.
+
+### v2.2.0 — DRY Refactoring + 3 New Capabilities
+
+Progressive-disclosure refactor: 1,788 → ~500 lines; methodology moved to reference files with "See `references/<reference-file>.md` Section X" cross-references. New: §18.15 SOCMINT Deep Analysis, §34.20 Corporate Investigation, §54 Investigator OPSEC, investigation type #18 (Corporate). All existing sections verified intact. Author: DragonJAR SAS.

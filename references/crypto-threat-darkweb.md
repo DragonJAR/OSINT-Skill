@@ -11,6 +11,45 @@
 - **Solscan** (solscan.io) — Solana blockchain explorer, transaction analysis, token tracking (free)
 - **Intelligence on Chain** (osint.intelligenceonchain.com) — blockchain OSINT toolkit
 
+### 21.9 Free Wallet-Clustering Stack (no API key)
+
+| Source | Endpoint / use | Returns |
+|---|---|---|
+| WalletExplorer | `walletexplorer.com/api/1/address?address=<BTC>&caller=research` | `wallet_id`, service label, `is_exchange` — links an address to a known service cluster |
+| OXT.me | transaction-graph visualization | cluster expansion, peel-chain rendering, counterparty labeling |
+| Blockstream.info | `blockstream.info/api/address/<addr>` and `/rawaddr/<addr>` | keyless JSON: balance, txs, confirmed/utxo — automation-friendly |
+| blockchain.info | `blockchain.info/rawaddr/<addr>` | keyless raw address data (rate-limited) |
+| mempool.space | `mempool.space/api/address/<addr>` | keyless; fee-rate + mempool context; good for peel-chain following |
+
+**Clustering heuristics (expand a wallet into an entity):**
+
+1. **Common-input-ownership:** all inputs to one transaction are controlled by one entity — every input address joins the cluster.
+2. **Consolidation wallets:** multiple ransom payments converging into one wallet = one operator receiving from N victims — victim count lower-bounds at the input count.
+3. **Peel chains:** sequential transactions each spending to a fresh address with diminishing outputs. **Follow the LARGER output at every hop** (the small output is change); round BTC amounts indicate deliberate peels. Render with OXT or script against mempool.space.
+4. **Named destinations:**Wasabi/Samourai (coinjoin), ChipMixer (deprecated after 2024 seizure), Binance/OKX/Kraken hot wallets — a peel chain ending in an exchange deposit address pivots the investigation to subpoena/LE territory; a coinjoin entry marks the deliberate-laundering boundary.
+
+**Address-format quick decode (validates the asset before any tracing):**
+
+| Prefix/format | Asset | Note |
+|---|---|---|
+| `1…` (base58) | Bitcoin P2PKH | legacy |
+| `3…` (base58) | Bitcoin P2SH | script/multisig — exchange withdrawals common |
+| `bc1…` (bech32) | Bitcoin SegWit | modern |
+| `0x` + 40 hex | EVM (ETH/BSC/Polygon…) | account model, no UTXO |
+| `4…`/`8…`, 95 chars | Monero | near-untraceable by design — do not promise tracing |
+
+**Sanctions gate:** before reporting any wallet attribution, screen the traced addresses against the OFAC SDN digital-currency-entities list (sanctionssearch.ofac.treas.gov). Reporting an attribution that implicates a sanctioned entity without screening is a legal-exposure error; a false match is a defamation error. Screen, then qualify.
+
+### 21.10 Fiat Payment Rails (IBAN as first-class selector)
+
+Bank-transfer OSINT when no crypto is involved:
+
+- **IBAN mod-97 checksum** (ISO 13616) is computable offline: an IBAN failing mod-97 is fabricated — a strong, free disproof for scam-payment claims.
+- **Jurisdiction mismatch:** payer country (IBAN country code) ≠ claimed business jurisdiction = mule-account pattern or shell flow; combine with §22.3 country registries to check company existence on both ends.
+- **EMI bank codes:** the bank code segment identifies Electronic Money Institutions (Wise, Revolut, Paysera class) — non-bank rails with lighter KYC; a business demanding EMI-only payment is a risk signal.
+- **Non-IBAN rails:** Vietnam (account number + bank code required), much of Southeast Asia (local rails) — request the bank SWIFT/BIC as the durable pivot there.
+- BIC/SWIFT lookup via official ISO 9362 registries or bank swift-code directories cross-checks the institution before you name it in a report.
+
 ### Layer 2 / Rollup Analysis
 - Coverage: zkSync Era, Polygon zkEVM, Arbitrum, Optimism, StarkNet, Base, Blast, Scroll
 - Privacy protocols: Aztec, Railgun, Privacy Pools
@@ -63,6 +102,8 @@
 - Rule of three for linkage
 - Prefer durable pivots (registrar accounts, code-signing certs, build path idioms)
 - Mark uncertainty levels explicitly
+
+**Vendor alias crosswalk (for reading third-party reporting):** each vendor names actors by threat-nature suffixes — BEAR → Russia (APT28 = Fancy Bear), PANDA → China (APT41 = Double Dragon/Wicked Panda), KITTEN → Iran, CHOLLIMA/SPIDER → DPRK/financial crime. Cross-vendor reconciliation is error-prone: shared malware or shared hosting does NOT prove shared operator; alias conflation is one of the most common errors in secondary reporting. Attribution is probabilistic — always carry a confidence qualifier (Low/Med/High), never present vendor codenames as ground truth, and prefer vendor-neutral tracking ids in your own records. Re-check IOC-centric profiles before reuse: actor infrastructure rotates; a profile built on IPs is stale on arrival.
 
 ### 22.3 Country-Specific Pivots
 
@@ -302,6 +343,32 @@ Extending the country-specific pivot methodology for OSINT across Sub-Saharan Af
 
 ## 23. Dark Web Investigation
 
+### Ransomware Leak-Site Intelligence (no Tor required)
+
+Free structured feeds of ransomware-victim posts — every group, every victim, dates included, zero .onion exposure:
+
+| Feed | URL | Format |
+|---|---|---|
+| Ransomwatch | `raw.githubusercontent.com/joshhighet/ransomwatch/main/posts.json` + `groups.json` | JSON: group, victim title, `discovered` date |
+| Ransomwatch (mirror) | `ransomware.live` (`/v2/recentvictims`, `/v2/group/<name>`) | JSON, queryable by group |
+| RansomLook | ransomlook.io | API + UI, group/victim tracking |
+| DarkFeed | darkfeed.io | leak-site monitoring (registration) |
+
+**Trend pivots:** a group's `first_seen` = earliest victim post; average victims/month over a 90-day lookback detects acceleration; sector/country risk = victim-share percentage with bands (critical >15%, high >8%, medium >3%). Cross-correlate victim lists with your target's sector before claiming targeting.
+
+### Stealer-Log Attribution (family fingerprinting)
+
+Stealer families have distinguishable log structures — identify the family before attributing:
+
+| Family | Log structure markers |
+|---|---|
+| StealC | flat file layout, no per-app folders |
+| Vidar | per-app subfolders + `information.txt` + screenshots |
+| RedLine | `Logins`, `Autofill`, `Cookies` trio, system-info block |
+| Lumma | `.txt` exports grouped by browser, C2-tagged filenames |
+
+**Actor's-own-machine angle:** stealer logs frequently contain credentials of the CRIMINAL's own machine (they get stolen too) — a leak-set may include the operator's accounts, not just victims'. Distinguish victim vs operator artifacts before reporting "X's credentials leaked" (§57.4 fabricated-claim gate applies). Never open stealer binaries; analyze exported text logs only.
+
 ### Tor Hidden Services
 - .onion service discovery: Ahmia, DuckDuckGo .onion, The Hidden Wiki, Torch
 - Onion service metadata: descriptor parsing, introduction points, rendezvous points
@@ -318,6 +385,10 @@ Extending the country-specific pivot methodology for OSINT across Sub-Saharan Af
 - Archive content immediately (services disappear frequently)
 - Cross-reference with clearnet data for attribution
 - Monitor for mentions of target organization
+
+**Keyword-variant watchlist (obfuscation-proof monitoring):** monitor all three common written forms of the target — `company.com`, `@company.com`, `company[dot]com` — plus internal codenames/product names. Clearnet paste search without Tor: `psbdmp.ws/api/search/<term>` (PasteDump API — search text, then open individual pastes for context); complement with GitHub/Gist search dorks (§7) and Stealer-log search vendors.
+
+**Leak-claim verification gate:** ransomware groups and forum posters fabricate breach claims for extortion or reputation. A claim is a LEAD until verified: does the claimed data match known reality (employee counts, client names, schema plausibility)? Do sample records check out against independent verification? Claim frequency in a group's feed is marketing pressure, not evidence. Severity-triage verified leaks: P1 named executives/credentials live now, P2 corporate data, P3 stale/low-value. Timestamped evidence first — dark-web content vanishes; archive before analysis.
 
 ### Telegram/Dark Web Crossover
 - Public channel analytics (TGStat, Telemetr, Combot)

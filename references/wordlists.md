@@ -69,6 +69,10 @@ Plus `/.well-known/openid-configuration` on every alive subdomain.
 /saml/idp/metadata
 ```
 
+## Suspicious-Port Watchlist (host-triage heuristic)
+
+When triaging a host's open ports from Shodan/InternetDB class data, these deserve immediate attention (C2 frameworks, reverse shells, proxies): `4444 5555 6666 8888 9090 1234 31337 6667 6697 8080 8443 3128 1080`. Scoring heuristics: vuln count >10 → +40, >5 → +25, >0 → +10; any malicious tag (botnet/C2) → escalate regardless of count; >20 open ports on one host → scanner-honeypot or misconfigured — verify before reporting.
+
 ## High-Risk Ports (35 services)
 | Port | Service | Severity | Why |
 |---|---|---|---|
@@ -452,6 +456,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 - Supports HTTP/3 (QUIC) fingerprinting
 - More granular than JA3 (includes cipher ordering, extension details)
 - Tools: FoxIO `ja4`/`ja4tscan`, Huginn-Net (Rust, p0f+JA4), Zeek JA4 plugin, nDPI (JARM — a different, server-side fingerprint — uses `pyjarm`)
+- **Server-pivot fingerprints (attribute the same server across IP rotations):** JARM (active TLS probe, 62-char hash), JA3S (passive server-side TLS), favicon mmh3 hash (Shodan `http.favicon.hash:<n>` query), custom header/banner patterns (e.g. `http.html_hash:-1472705893` for Havoc). Combine: two hosts sharing JARM + favicon hash are the same service regardless of IP/ASN.
 
 ## Smart Query Generator v2
 
@@ -764,6 +769,8 @@ Curated Google dorks grouped by category and risk. All `<DOMAIN>` placeholders m
 | `tec-phpinfo` | `site:<DOMAIN> (intitle:phpinfo \| "phpinfo()")` | CRIT |
 | `tec-logs` | `site:<DOMAIN> (filetype:log \| intitle:"index of" logs \| inurl:access.log \| inurl:error.log)` | HIGH |
 | `tec-redir` | `site:<DOMAIN> (inurl:redir \| inurl:redirect \| inurl:next \| inurl:goto \| inurl:url= \| inurl:return \| inurl:destino \| inurl:continuar)` | MED |
+
+**Operator extras:** Google Images `&tbs=itp:face` (face-only filter — combine with `site:` to strip logos/screenshots and enumerate personnel photos); Google Docs/Sheets public-export endpoints (`/export?format=csv`, `/gviz/tq?tqx=out:csv`, `/htmlview`) read linked documents without auth when sharing is misconfigured; `.DS_Store` carving exposes hidden directory listings on misconfigured hosts.
 
 **Execution discipline:** always open dorks in a **private/incognito** session (Google personalizes and skews SERPs); log the Google result count per dork (gives an early "nothing here" signal); never submit findings to a third party without corroboration — false positives are common.
 

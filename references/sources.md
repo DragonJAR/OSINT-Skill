@@ -33,6 +33,30 @@ Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Ti
 | **Picarta AI** | `picarta.ai` (free tier) | AI image geolocation (GPS from visual analysis) | 19 |
 | **WiGLE** | `wigle.net` | WiFi/Bluetooth/cell tower geolocation (web search without login; API needs free account) | 19 |
 
+| **Ransomwatch** | `raw.githubusercontent.com/joshhighet/ransomwatch/main/posts.json` + `groups.json` | Every ransomware-victim post (group, victim, date) + group registry — no Tor | 23 |
+| **ransomware.live** | `ransomware.live/v2/recentvictims`, `/v2/group/<name>` | Queryable leak-site mirror with API | 23 |
+| **WalletExplorer** | `walletexplorer.com/api/1/address?address=<btc>&caller=research` | BTC wallet clustering: wallet_id, service label, exchange flag | 21 |
+| **Blockstream API** | `blockstream.info/api/address/<addr>` | Keyless BTC address data (txs, balances) — automation-friendly | 21 |
+| **mempool.space API** | `mempool.space/api/address/<addr>` | Keyless BTC txs + fee context — peel-chain following | 21 |
+| **PasteDump** | `psbdmp.ws/api/search/<term>` | Clearnet paste search without Tor — leak monitoring | 23 |
+| **memory.lol** | memory.lol | X/Twitter username history (account ↔ handle over time) | 18 |
+| **GHunt** | mxrch/GHunt (CLI) | Google-account enrichment: photo, activity timestamp, calendar/review JSON sidecars | 17, 18 |
+| **api.data.gov** | api.data.gov (single umbrella key) | 450+ US-agency APIs (OpenFEC, EPA, Congress) across 25+ agencies | 34 |
+| **GDELT 2.0** | gdeltproject.org (no key) | 15-minute global news knowledge graph — cross-border monitoring | 34 |
+| **MuckRock** | muckrock.com | FOIA request filing + prior-response search engine (agency response times) | 34 |
+| **RCFP Open Government Guide** | rcfp.org | State-by-state public-records statutes + sample letters | 34 |
+| **Equasis** | equasis.org (free, registration) | Vessel ownership + port-state-control detention history | 37 |
+| **GLEIF** | search.gleif.org | LEI: direct + ultimate corporate parent most registries lack | 34.20 |
+| **Arctic Shift** | github.com/ArthurHeitmann/arctic_shift | Reddit archive API (Pushshift successor) | 18 |
+| **Bluesky Jetstream/AppView** | jetstream.fly.dev + public.bsky.app | Firehose + public API, no auth | 18 |
+| **US rescue mirrors** | LIL Data.gov archive, Data Rescue Project, EOT Web Archive, RestoredCDC | Rescued federal datasets removed from data.gov | 34 |
+| **CourtListener/RECAP** | courtlistener.com | Free PACER alternative + RECAP Search Alerts (federal dockets) | 34 |
+| **Taiwan registries** | MOEA company registry, MOPS, 監察院 asset declarations, LIMS, 司法院 judgments, 實價登錄 | Corporate + political + court + real-transaction records | 22.4, 34 |
+| **China registries** | 天眼查/企查查/啟信寶, 裁判文书网, 失信被執行人 | Corporate intel, court decisions, debtor lists (Chinese-language) | 22.4, 34 |
+| **Japan registries** | 国税庁法人番号, EDINET, J-PlatPat, 官報 | Corporate numbers, securities filings, patents, gazette | 22.4, 34 |
+| **Brazil registries** | Portal da Transparência, TSE DivulgaCandContas, PNCP (+API), CruzaGrafos, Brasil.IO, Querido Diário, Achados e Pedidos, DataJud/e-SAJ/PJe | Sanctions lists, campaign finance, procurement, network analysis over 89M records, municipal gazettes, FOIA-response archive, court dockets | 22.3, 34 |
+| **Fala.BR / e-SIC** | falabr.cgu.gov.br | Brazil LAI (Lei 12.527) FOIA-equivalent filing portal | 34 |
+
 ## Tier 2 — FREE but Requires Registration (ask user ONCE)
 
 | Source | Signup URL / Install | What It Provides | When to Ask |

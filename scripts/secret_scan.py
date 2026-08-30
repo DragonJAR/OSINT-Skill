@@ -2,8 +2,8 @@
 """Stdlib-only secret scanner.
 
 Mirrors the secret-pattern catalog in `references/regex-catalog.md`
-byte-for-byte: the catalog documents 59 tagged pattern entries and this
-script implements all 58 secret patterns among them. The one remaining
+byte-for-byte: the catalog documents 63 tagged pattern entries and this
+script implements all 62 secret patterns among them. The one remaining
 entry (Microsoft Tenant GUID, LOW) is an identifier deliberately left
 catalog-only: a bare-GUID regex would fire on every UUID.
 
@@ -127,6 +127,12 @@ PATTERNS = [
     ("DISCORD_WEBHOOK_URL",  SEV_MEDIUM,   "bot_token",   r"https://discord(?:app)?\.com/api/webhooks/[0-9]{15,21}/[A-Za-z0-9_\-]{60,}"),
     ("TELEGRAM_BOT",         SEV_HIGH,     "bot_token",   r"\b\d{8,10}:[A-Za-z0-9_\-]{35}\b"),
     ("TELEGRAM_INVITE",      SEV_LOW,      "bot_token",   r"https://t\.me/[+a-zA-Z0-9_]{5,}"),
+
+    # Crypto wallet addresses (identifier class — LOW severity, tracing pivots)
+    ("BTC_P2PKH",            SEV_LOW,      "crypto",      r"\b1[1-9A-HJ-NP-Za-km-z]{25,34}\b"),
+    ("BTC_P2SH",             SEV_LOW,      "crypto",      r"\b3[1-9A-HJ-NP-Za-km-z]{25,34}\b"),
+    ("BTC_BECH32",           SEV_LOW,      "crypto",      r"\bbc1[a-z0-9]{39,59}\b"),
+    ("XMR_ADDRESS",          SEV_LOW,      "crypto",      r"\b[48][0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b"),
 ]
 
 COMPILED = [(n, s, c, re.compile(p)) for (n, s, c, p) in PATTERNS]
