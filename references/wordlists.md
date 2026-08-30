@@ -247,14 +247,14 @@ mail, smtp, send, mandrill, sendgrid, amazonses, salesforce, zoho
 | Pulse Secure | /dana-na/auth/url_default/welcome.cgi | CVE-2019-11510, CVE-2021-22893 |
 | FortiGate | /remote/logincheck | CVE-2018-13379, CVE-2021-22123 |
 | PaloAlto GlobalProtect | /global-protect/login.esp | CVE-2017-15944, CVE-2019-1579 |
-| VMware Horizon | /portal/webclient/index.html | CVE-2019-5590, CVE-2021-21985 |
+| VMware Horizon | /portal/webclient/index.html | CVE-2021-21978, CVE-2023-20867 |
 | VMware vCenter | /ui/ | CVE-2021-21972, CVE-2021-21985 |
 | MS Exchange OWA | /owa/auth/logon.aspx | CVE-2021-26855, ProxyShell |
-| WatchGuard | | CVE-2021-35072, CVE-2022-26318 |
-| SonicWall | | CVE-2021-20016, CVE-2021-20021 |
-| Sophos XG | /userportalwebui/ | CVE-2020-15572, CVE-2022-1040 |
-| Check Point | | CVE-2019-8267, CVE-2021-3030 |
-| Zoho ManageEngine | | CVE-2020-10189, CVE-2022-47966 |
+| WatchGuard | N/A (multi-path; use CVE-based intel) | CVE-2021-35072, CVE-2022-26318 |
+| SonicWall | N/A (multi-path; SSL-VPN /cgi-bin often probed) | CVE-2021-20016, CVE-2021-20021 |
+| Sophos XG | /userportalwebui/ | CVE-2020-15504, CVE-2020-15505, CVE-2022-1040 |
+| Check Point | N/A (multi-path; management IP + client VPN) | CVE-2019-8267, CVE-2021-3030 |
+| Zoho ManageEngine | N/A (product-specific: /adfs/... or /servlet/) | CVE-2020-10189, CVE-2022-47966 |
 | Atlassian Confluence | /rest/api/ | CVE-2019-3396, CVE-2022-26134 |
 | Atlassian Jira | /rest/api/2/ | CVE-2019-11581, CVE-2023-22527 |
 | GitLab | /explore | CVE-2021-22205, CVE-2023-2825 |
@@ -405,7 +405,7 @@ https://api.nuget.org/v3/registration5-gz-semver2/{package}/index.json
 {oackage-name}, {packafe-name}
 
 # Homoglyph substitution
-{package-nane} (a→а cyrillic), {package-rname} (n→r in some fonts)
+{pаckage-nаme} (a→а Cyrillic), {package-rnane} (m→n in some fonts)
 
 # Prefix/suffix addition
 {package-name-cli}, {package-name-utils}, @scope/{package-name}
@@ -451,7 +451,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 - Format: `{protocol}-{cipher_suites}-{extensions}-{alpn}-{draft}`
 - Supports HTTP/3 (QUIC) fingerprinting
 - More granular than JA3 (includes cipher ordering, extension details)
-- Tools: pyjarm, Huginn-Net (Rust), Zeek JA4 plugin, nDPI
+- Tools: FoxIO `ja4`/`ja4tscan`, Huginn-Net (Rust, p0f+JA4), Zeek JA4 plugin, nDPI (JARM — a different, server-side fingerprint — uses `pyjarm`)
 
 ## Smart Query Generator v2
 
@@ -545,12 +545,12 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 | Paulo | Paulinho, Paulão | Paul |
 | Marcos | Marquinhos, Marcao | Marcos |
 | Rafael | Rafa, Rafinha | Raphael |
-| Luis | Luizinho, Lulu | Luis |
+| Luis | Luizinho, Lulu | — |
 | Fernanda | Fernandinha, Nanda | Fernanda |
-| Patricia | Pati, Patricinha | Patricia |
-| Roberto | Beto, Robertinho | Roberto |
-| Gustavo | Guga, Gustavinho | Gustavo |
-| Ricardo | Rick, Richard, Rico | Ricardo |
+| Patricia | Pati, Paty | — |
+| Roberto | Beto, Robertinho | — |
+| Gustavo | Guga, Gustavinho | — |
+| Ricardo | Rick, Rico | — |
 | Eduardo | Dudu, Edu | Edoardo |
 
 **French Nicknames:**
@@ -559,7 +559,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 | Jean-Pierre | JP, Pierrot | Jeanpierre |
 | Nicolas | Nico, Colas | Nicolás |
 | Alexandre | Alex, Sacha | Alexandro |
-| François | François, Fanfan | Francisco |
+| François | Fanfan, Francette | Francisco (ES variant) |
 | Philippe | Phil, Philou | Felipe |
 | Michel | Michou, Mimi | Miguel |
 | Christophe | Chris, Toph | Cristobal |
@@ -604,7 +604,7 @@ icloud.com (Hide My Email)
 
 # Temporary phone number services (investigation context)
 textnow.com
-google.com (Google Voice)
+voice.google.com (Google Voice)
 skype.com
 pinger.com
 textfree.us
@@ -670,3 +670,101 @@ burnerapp.com
 - `site:sunat.gob.pe "[RUC]"` — Tax ID lookup
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:elperuano.pe OR site:larepublica.pe "[NAME]"` — News archives
+
+## Google Dorks (Domain Footprint) — by Risk Tier
+
+Curated Google dorks grouped by category and risk. All `<DOMAIN>` placeholders must be replaced with the literal target. `intitle:`, `inurl:`, `filetype:`, `intext:`, and `site:` are standard Google operators — do **not** expect them on Yandex/Bing/DuckDuckGo without per-engine translation.
+
+**Risk tiers (use to prioritize manual review):** `CRIT` = direct leak path (secrets, configs, backups); `HIGH` = sensitive panel, error, or credential surface; `MED` = disclosure that aids recon; `LOW` = informational.
+
+### Enumeration
+
+| ID | Dork | Risk |
+|---|---|---|
+| `enum-sub` | `site:*.<DOMAIN> -www` | MED |
+| `enum-ext` | `"<DOMAIN>" -site:<DOMAIN>` | MED |
+| `enum-stage` | `site:<DOMAIN> (inurl:test \| inurl:staging \| inurl:dev \| inurl:qa \| inurl:uat \| intitle:pruebas)` | HIGH |
+| `enum-path` | `site:<DOMAIN> ("intranet" \| "interno" \| "localhost" \| "10.0." \| "192.168.")` | MED |
+
+### Authentication Surfaces
+
+| ID | Dork | Risk |
+|---|---|---|
+| `auth-login` | `site:<DOMAIN> (inurl:login \| inurl:signin \| inurl:ingresar \| inurl:acceso \| intitle:"iniciar sesión")` | HIGH |
+| `auth-admin` | `site:<DOMAIN> (inurl:admin \| inurl:administrator \| inurl:panel \| inurl:dashboard \| inurl:backoffice)` | HIGH |
+| `auth-cms` | `site:<DOMAIN> (inurl:wp-admin \| inurl:wp-login \| inurl:cpanel \| inurl:phpmyadmin \| inurl:adminer)` | CRIT |
+| `auth-vpn` | `site:<DOMAIN> (intitle:vpn \| intitle:fortinet \| intitle:"pulse secure" \| intitle:citrix \| inurl:/remote/login)` | HIGH |
+
+### Service Consoles
+
+| ID | Dork | Risk |
+|---|---|---|
+| `srv-jenkins` | `site:<DOMAIN> (intitle:"Dashboard [Jenkins]" \| inurl:/jenkins/)` | HIGH |
+| `srv-grafana` | `site:<DOMAIN> intitle:grafana` | HIGH |
+| `srv-kibana` | `site:<DOMAIN> (intitle:kibana \| inurl:/app/kibana)` | HIGH |
+| `srv-sonar` | `site:<DOMAIN> (intitle:sonarqube \| intitle:sonar)` | HIGH |
+| `srv-misc` | `site:<DOMAIN> (intitle:"apache tomcat" \| intitle:weblogic \| intitle:portainer \| inurl:actuator \| "Spring Boot" inurl:env)` | CRIT |
+
+### Configuration & Secrets (CRITICAL — investigate immediately)
+
+| ID | Dork | Risk |
+|---|---|---|
+| `cfg-env` | `site:<DOMAIN> (filetype:env \| intitle:"index of" .env)` | CRIT |
+| `cfg-git` | `site:<DOMAIN> intitle:"index of" .git` | CRIT |
+| `cfg-files` | `site:<DOMAIN> (filetype:config \| filetype:ini \| filetype:conf \| filetype:cfg \| filetype:yml \| filetype:yaml)` | CRIT |
+| `cfg-json` | `site:<DOMAIN> filetype:json ("api_key" \| "apikey" \| "secret" \| "token" \| "contraseña")` | CRIT |
+| `cfg-postman` | `site:<DOMAIN> ("postman_collection" \| "postman_environment" \| inurl:postman)` | CRIT |
+| `cfg-har` | `site:<DOMAIN> filetype:har` | CRIT |
+| `cre-live` | `site:<DOMAIN> ("sk_live" \| "pk_live" \| "AKIA" \| "hooks.slack.com" \| "xoxb-" \| "client_secret" \| "AIza")` | CRIT |
+| `cre-keys` | `site:<DOMAIN> intitle:"index of" ("id_rsa" \| "id_dsa" \| ".ssh" \| ".bash_history" \| ".aws")` | CRIT |
+| `cre-pass` | `site:<DOMAIN> (intext:contraseña \| intext:password) (filetype:txt \| filetype:log \| filetype:xls \| filetype:doc \| filetype:pdf)` | CRIT |
+
+### Backups & Data Dumps
+
+| ID | Dork | Risk |
+|---|---|---|
+| `bak-files` | `site:<DOMAIN> (filetype:bak \| filetype:old \| filetype:backup \| inurl:backup \| inurl:respaldo)` | CRIT |
+| `bak-sql` | `site:<DOMAIN> (filetype:sql \| filetype:dump \| filetype:sqlite \| intitle:"index of" sql)` | CRIT |
+| `bak-zip` | `site:<DOMAIN> (filetype:zip \| filetype:tar \| filetype:rar \| filetype:7z) (backup \| respaldo \| copia \| sitio)` | HIGH |
+| `bak-mail` | `site:<DOMAIN> intitle:"index of" (maildir \| mbox \| mailbox)` | CRIT |
+
+### People & PII
+
+| ID | Dork | Risk |
+|---|---|---|
+| `peo-mail` | `site:<DOMAIN> intext:"@<DOMAIN>"` | MED |
+| `peo-vcf` | `site:<DOMAIN> (filetype:vcf \| filetype:vcard)` | MED |
+| `peo-cv` | `site:<DOMAIN> (filetype:pdf \| filetype:doc \| filetype:docx) (curriculum \| "hoja de vida" \| cv)` | MED |
+| `peo-pii` | `site:<DOMAIN> (filetype:pdf \| filetype:xls \| filetype:xlsx) ("cédula" \| "DNI" \| "NIE" \| "RFC" \| "CURP" \| "nómina")` | CRIT |
+
+### Cloud Footprint (Bucket Hunting)
+
+| ID | Dork | Risk |
+|---|---|---|
+| `cld-s3` | `site:amazonaws.com "<DOMAIN>"` | HIGH |
+| `cld-azure` | `site:blob.core.windows.net "<DOMAIN>"` | HIGH |
+| `cld-gcp` | `site:storage.googleapis.com "<DOMAIN>"` | HIGH |
+
+### Third-Party Leak Surfaces
+
+| ID | Dork | Risk |
+|---|---|---|
+| `ext-pastebin` | `site:pastebin.com "<DOMAIN>"` | HIGH |
+| `ext-github` | `site:github.com "<DOMAIN>" (password \| contraseña \| secret \| token \| api_key)` | CRIT |
+| `ext-gitlab` | `site:gitlab.com "<DOMAIN>" (password \| secret \| token)` | CRIT |
+| `ext-stack` | `site:stackoverflow.com "<DOMAIN>"` | MED |
+| `ext-trello` | `site:trello.com "<DOMAIN>"` | HIGH |
+
+### Error & Debug Leaks
+
+| ID | Dork | Risk |
+|---|---|---|
+| `tec-err` | `site:<DOMAIN> ("fatal error" \| "warning:" \| "mysql_fetch" \| "stack trace" \| "exception")` | HIGH |
+| `tec-404` | `site:<DOMAIN> ("error 404" \| "página no encontrada" \| "not found") inurl:` | MED |
+| `tec-phpinfo` | `site:<DOMAIN> (intitle:phpinfo \| "phpinfo()")` | CRIT |
+| `tec-logs` | `site:<DOMAIN> (filetype:log \| intitle:"index of" logs \| inurl:access.log \| inurl:error.log)` | HIGH |
+| `tec-redir` | `site:<DOMAIN> (inurl:redir \| inurl:redirect \| inurl:next \| inurl:goto \| inurl:url= \| inurl:return \| inurl:destino \| inurl:continuar)` | MED |
+
+**Execution discipline:** always open dorks in a **private/incognito** session (Google personalizes and skews SERPs); log the Google result count per dork (gives an early "nothing here" signal); never submit findings to a third party without corroboration — false positives are common.
+
+**Multi-language note:** the PII (`peo-pii`), document (`peo-cv`), and `cre-pass` dorks carry Spanish-language keywords because the operators were selected to find Latin-American targets. For other regions, swap the keywords per the country-pivot tables in `references/crypto-threat-darkweb.md` §22.3–§22.6 (e.g., `"aadhaar"` for India, `"pesel"` for Poland).

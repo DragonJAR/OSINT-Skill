@@ -56,6 +56,23 @@ Make the work usable.
 - Reproduction package (run_id, tool versions, raw evidence, JSONL log)
 - Bug bounty submission (if applicable)
 
+### Stage 5.1 — Post-Recon Confirmation Chain (CLI)
+
+Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate CLI tool with the canonical command line. **Always verify with the lowest-noise tool first** (httpx), then escalate.
+
+| Step | Tool | What it filters | Canonical command |
+|---|---|---|---|
+| 1. Live hosts | `httpx` | Discovered subdomains/URLs → live hosts with status code, title, tech-detect | `httpx -l subs.txt -sc -title -tech-detect -o live.txt` |
+| 2. Open ports | `naabu` | Live hosts → open TCP ports (top-100 by default; expand with `-top-ports 1000`) | `naabu -list live.txt -top-ports 1000 -o ports.txt` |
+| 3. Known-CVE match | `nuclei` | Live URLs or live hosts → CVE banner matches (templates per `references/wordlists.md`) | `nuclei -l live.txt -t cves/ -o findings_cves.txt` |
+| 4. Web content fuzz | `ffuf` | One root URL → directories/files (use `~/SecLists/Discovery/Web-Content/common.txt`) | `ffuf -w ~/SecLists/Discovery/Web-Content/common.txt -u https://FUZZ.<DOMAIN> -mc 200,301,302,403` |
+| 5. 403 bypass | `byp4xx` | One URL → header-tricks that may flip 403 → 200 | `byp4xx -u https://<DOMAIN>/admin` |
+| 6. Endpoint verification | `httpx` | URLs from Google-dork output → confirm still live before reporting | `echo "https://url-encontrada" \| httpx -sc -title -mc 200,301,302,403` |
+
+**Sequencing discipline:** never run `nuclei` or `ffuf` against a target before confirming authorization in §1; never report a finding without first passing it through `httpx` (filters dead URLs); never batch output to a client without a final `httpx -sc -title -mc 200,301,302,403` pass.
+
+**Remediation template (one line per fix):** once the findings file is closed, write `remediation_<DOMAIN>.txt` with one bullet per actionable item — e.g. "Rotate all keys found in exposed `.env` files"; "Add `X-Robots-Tag: noindex, nofollow` to `/private/`"; "Move `.git` outside the webroot". The remediation file is the contract that closes the engagement.
+
 ### Pipeline Priority (highest signal density first)
 1. Breaches (HudsonRock Cavalier + HIBP + DeHashed + IntelX)
 2. GitHub recon (code-search dorks)
@@ -145,6 +162,73 @@ Identify target's published packages and check for supply chain threats. For the
 ### 8.1 web_scrape-as-API Pattern Library
 
 When `http_request` is NOT available (native-only mode), `web_scrape` can substitute for many API calls. This section catalogs patterns for accessing structured data through web scraping instead of direct HTTP requests.
+
+### 8.2 CORS Proxy Chain (Browser-Side Fallback)
+
+When the agent runs in a browser shell (or `web_scrape` only) and the target API rejects cross-origin requests, use this four-relay rotation with **timeout-aware fallback**. The chain is sourced from public CORS bridges commonly available for OSINT work; if one relay returns non-2xx or times out (default 13 s), the next one is tried automatically.
+
+| Relay | URL pattern |
+|---|---|
+| corsproxy.io | `https://corsproxy.io/?url=<encoded>` |
+| AllOrigins (raw) | `https://api.allorigins.win/raw?url=<encoded>` |
+| CodeTabs | `https://api.codetabs.com/v1/proxy?quest=<encoded>` |
+| cors.eu.org | `https://cors.eu.org/<encoded>` |
+
+Pseudocode (drop-in for any `web_scrape`-only agent):
+```text
+PROXY_LIST = [corsproxy, allorigins_raw, codetabs, cors_eu_org]
+for make in PROXY_LIST:
+    try:
+        r = fetch(make(target_url), timeout=13000)
+        if r.ok: return r
+    except Timeout: continue
+return None   # caller decides fallback (DNS-over-HTTPS, archive.today, Wayback)
+```
+
+**Quotas & etiquette:** `corsproxy.io` and `allorigins.win` enforce per-IP rate limits; rotate first, burst only on-time-budgeted investigations, and never chain the same relay twice for the same target. Detect quota-exceeded markers in responses (`"API count exceeded"`, `"API Key Required"`, `"Increase Quota"`) and skip the rest of the chain for that target.
+
+### 8.3 Subdomain & Endpoint Source Registry
+
+Eleven real-time API sources that aggregate passive-DNS, certificate-transparency, archive, and threat-intel pivots. All return JSON or text that `web_scrape` can parse. For agents with `http_request`, hit them directly; for browser-only agents, use the §8.2 proxy chain.
+
+**Subdomain sources** (return subdomains + sometimes IPs):
+
+| Source | Endpoint | Mode | Notes |
+|---|---|---|---|
+| crt.sh | `https://crt.sh/?q=%.<DOMAIN>&output=json` | JSON | CT logs; ~95% coverage; works with direct `fetch()` (no CORS issue) |
+| HackerTarget | `https://api.hackertarget.com/hostsearch/?q=<DOMAIN>` | text CSV | Returns `subdomain,ip` lines; quota-string detection built in |
+| URLScan.io | `https://urlscan.io/api/v1/search/?q=page.domain:<DOMAIN>&size=100` | JSON | Use page.domain field; size 100 max per request |
+| JLDC / Anubis | `https://anubisdb.com/anubis/subdomains/<DOMAIN>` | JSON array | Cross-source passive-DNS aggregator |
+| CertSpotter | `https://api.certspotter.com/v1/issuances?domain=<DOMAIN>&include_subdomains=true&expand=dns_names` | JSON | Direct fetch works; expand=dns_names required |
+| RapidDNS | `https://rapiddns.io/subdomain/<DOMAIN>?full=1` | HTML scrape | Regex `([a-z0-9][a-z0-9\-\.]*\.<DOMAIN>)` |
+| DNSRepo | `https://dnsrepo.noc.org/?domain=<DOMAIN>` | HTML scrape | Regex same as RapidDNS |
+| AlienVault OTX | `https://otx.alienvault.com/api/v1/indicators/domain/<DOMAIN>/passive_dns?limit=500&page=<N>` | JSON, paginated | Direct fetch works; paginate up to 5 pages |
+| ThreatMiner | `https://api.threatminer.org/v2/domain.php?q=<DOMAIN>&rt=5` | JSON | Free, no auth; `results` array |
+| Wayback CDX | `https://web.archive.org/cdx/search/cdx?url=*.<DOMAIN>/*&output=text&fl=original&collapse=urlkey&limit=50000` | text stream | Stream-paginate with 50k cap; mixed-content-safe via https |
+
+**Endpoint sources** (return URLs + sometimes HTTP status):
+
+| Source | Endpoint | Mode | Notes |
+|---|---|---|---|
+| Wayback CDX | `https://web.archive.org/cdx/search/cdx?url=*.<DOMAIN>/*&output=json&fl=original,statuscode&collapse=urlkey&limit=50000` | JSON | High-recall; collapse by urlkey deduplicates |
+| Common Crawl | `https://index.commoncrawl.org/<ID>-index?url=<DOMAIN>&matchType=domain&output=json&limit=15000` | JSON stream | **Resolve `<ID>` dynamically** from `https://index.commoncrawl.org/collinfo.json` (pick the newest `CC-MAIN-YYYY-WW`); fallback to a recent hardcoded ID when offline |
+| OTX URL list | `https://otx.alienvault.com/api/v1/indicators/domain/<DOMAIN>/url_list?limit=500&page=<N>` | JSON, paginated | Paginate up to 10 pages; HTTP code in `result.urlworker.http_code` |
+| URLScan.io | `https://urlscan.io/api/v1/search/?q=page.domain:<DOMAIN>&size=100` | JSON | Same endpoint as subdomain use; reuse result |
+| HackerTarget | `https://api.hackertarget.com/pagelinks/?q=https://<DOMAIN>` | text | One URL per line; skip static assets (`.png .ico .woff …`) |
+
+**Pagination rule:** when a source returns `next != null` or results >= the requested limit, paginate up to `maxPages` (subdomains: 5; endpoints: 10). When `maxPages` is reached, move on — exhaustive pagination rarely yields new subdomains beyond page 3.
+
+**Common-Crawl index resolver** (paste into your agent; runs once per session):
+```text
+INDEX = fetch("https://index.commoncrawl.org/collinfo.json").json()
+       .map(e => e.id.match(/CC-MAIN-\d{4}-\d+/)?.[0])
+       .filter(Boolean)
+       .sort()[last]   # newest
+# fallback when collinfo.json is offline:
+FALLBACK = "CC-MAIN-2025-43"
+```
+
+**Wayback CDX header note:** the stream mode (`output=text&fl=original`) returns one URL per line and is much faster than JSON for large domains. Use text-stream with a 50 000-record cap and reject lines starting with `error`, `<html`, or empty.
 
 ### Pattern 1: JSON API via web_scrape
 
