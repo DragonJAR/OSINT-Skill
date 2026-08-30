@@ -28,6 +28,10 @@ Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Ti
 | **Open-Meteo** | `https://api.open-meteo.com/` | Weather history for chronolocation | 19 |
 | **YouTube Metadata** | `mattw.io/youtube-metadata/` | Video metadata, upload date, thumbnail extraction | 19, 20 |
 | **Google Maps/Earth** | `maps.google.com` | Geolocation, satellite imagery | 19 |
+| **Sentinel Hub EO Browser** | apps.sentinel-hub.com/sentinel-playground | Free Sentinel-2 (10m), Landsat (30m), Sentinel-1 SAR browse + time-series; EU/global archive | 19 |
+| **Zoom Earth** | zoom.earth | Daily near-real-time mosaic (MODIS/GOES); fires, smoke, night-lights as quick context | 19 |
+| **Wayback World (Esri Living Atlas)** | livingatlas.arcgis.com/wayback | Historical World Imagery slider with timestamps | 19 |
+
 | **Blockchain Explorers** | `etherscan.io`, `mempool.space`, `solscan.io`, etc. | On-chain transaction data (FREE) | 21 |
 | **archive.today** | `archive.today` | Independent web archiving, capture pages that Wayback misses | ALL |
 | **Picarta AI** | `picarta.ai` (free tier) | AI image geolocation (GPS from visual analysis) | 19 |
@@ -39,6 +43,15 @@ Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Ti
 | **Blockstream API** | `blockstream.info/api/address/<addr>` | Keyless BTC address data (txs, balances) — automation-friendly | 21 |
 | **mempool.space API** | `mempool.space/api/address/<addr>` | Keyless BTC txs + fee context — peel-chain following | 21 |
 | **PasteDump** | `psbdmp.ws/api/search/<term>` | Clearnet paste search without Tor — leak monitoring | 23 |
+| **OpenCorporates** | api.opencorporates.com | Open company-registry API across 190+ jurisdictions; reconcile directors/officers to a person (keyless basic queries) | 34.20 |
+| **ICIJ Offshore Leaks** | offshoreleaks.icij.org | Searchable Panama/Pandora/Paradise/Appleby leaks; original source — complement Aleph's cross-resolution | 34.20 |
+| **OpenOwnership** | register.openownership.org | Global beneficial-ownership (UBO) register with structured data + bulk download | 34.20 |
+| **VIES (EU VAT)** | ec.europa.eu/taxation_customs/vies/ | Confirms VAT-registered entities in EU member states (no key needed for lookup) | 34.20 |
+| **Sedecatastro** | sedecatastro.gob.es | Spain: parcel/cadastral data, surface, ownership; owner ↔ parcel backreference | 34.20 |
+| **DGT Sede Electrónica** | sede.dgt.gob.es | Spain: vehicle registration ↔ titular; consulta de datos requires signed user consent (limited per request) | 34.20 |
+| **USPTO Patents / Google Patents** | patents.google.com | Inventor, assignee, residence; pivot an inventor → employer/affiliations; free search + bulk | 34.20 |
+| **BillionGraves / FamilySearch** | billiongraves.com, familysearch.org | Cemetery records (BillionGraves: GPS-pinned grave photos) + civil-registration index (FamilySearch: births/marriages/deaths) — confirm death, disambiguate common names | 18, 34.20 |
+| **OFAC Sanctions Search** | sanctionssearch.ofac.treas.gov | SDN per-name lookup; complements OpenSanctions for one-off queries | 34.20 |
 | **Aleph (OCCRP)** | aleph.occrp.org | Cross-references leaked & public datasets (offshore leaks, PEP/sanctions, registries) with entity resolution — pivot a name/person once across dozens of leak corpora | 34, 42 |
 | **OpenSanctions** | opensanctions.org | Consolidated sanctions/PEP/watchlist screening with API + bulk data; complements OFAC SDN with EU/UN/UK lists | 34, 42 |
 | **memory.lol** | memory.lol | X/Twitter username history (account ↔ handle over time) | 18 |
@@ -65,7 +78,7 @@ Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Ti
 |---|---|---|---|
 | **Hunter.io** | `https://hunter.io/` | Email patterns, employee list | Person/Org investigation, email harvest |
 | **Shodan** (full) | `https://account.shodan.io/register` | Full port/service scan, exploit DB | Infrastructure deep dive |
-| **Censys** | `https://search.censys.io/register` | Certificate search, host data | Cert analysis, host mapping |
+| **Censys** | `https://search.censys.io/register` | Certificate + host data; free registration required, academic grants available | Cert analysis, host mapping. *Verify availability per engagement (interface/API changes have occurred)* |
 | **SecurityTrails** | `https://app.securitytrails.com/register` | DNS history, historical records, cert search | Domain deep dive, origin discovery |
 | **FOFA** | `https://en.fofa.info` (free tier) | Cyberspace search engine, tech fingerprinting | Infrastructure deep dive |
 | **ZoomEye** | `https://www.zoomeye.org` (free tier) | Internet-connected device discovery, advanced filters | Infrastructure deep dive |
