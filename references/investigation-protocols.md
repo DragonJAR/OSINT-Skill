@@ -1,6 +1,6 @@
 # Investigation Protocols Reference
 
-> **Part of:** OSINT Skill v2.3 by Jaime Restrepo — DragonJAR
+> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
 > **Canonical location:** `references/investigation-protocols.md`
 
 ---
@@ -356,7 +356,7 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 |---|---|---|---|
 | TrueCaller | Google dork snippets | NumLookup | Sync.me |
 | crt.sh | Google dork `site:crt.sh` | Google cache | SecurityTrails cert |
-| Shodan InternetDB | FOFA | ZoomEye | BinaryEdge |
+| Shodan InternetDB | FOFA | ZoomEye | CriminalIP |
 | RDAP | whois.com via web_scrape | iana.org | Registrar WHOIS |
 | HudsonRock | web_scrape on page | Google dork | Skip |
 | VirusTotal | OTX | URLhaus | MalwareBazaar |
@@ -611,3 +611,4 @@ Gate: score ≥8/10 AND all mandatory coverage checks pass AND source diversity 
 - **Audio deepfake verdicts:** require codec provenance (G.711/AMR mask artifacts) and minimum duration (>3 s); genuine VoIP speech can mimic deepfake artifacts — never report a verdict without both.
 - **Screenshot evidence:** fabricated screenshots are built in browsers, not image editors — check layout, font rendering, and interface-version anachronisms (buttons that didn't exist on the claimed date).
 - **Reverse-image negatives:** "no reverse-image hits" ≠ unique/original — the image may simply be uncatalogued. State coverage limits of each engine used.
+- **Machine-proposed geolocation / identification (LLM vision, GeoSpy/Picarta-class):** AI output is a HYPOTHESIS — a plausible location with no evidence trail. Upgrade above TENTATIVE only after independent, human-verifiable corroboration (≥2 tier-1/2 clues matched through the §19 cascade or dated map imagery), and report tool+model+prompt version next to the claim. Bellingcat's Oct-2026 evaluation: large LLM gains, humans remain key (bellingcat.com/resources/2026/10/22/can-llms-supercharge-geolocations-our-tests-show-big-improvements-but-humans-remain-key/).

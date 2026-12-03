@@ -1,6 +1,6 @@
 # Psychoprofile Construction Reference
 
-> **Part of:** OSINT Skill v2.4 by Jaime Restrepo — DragonJAR
+> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
 > **Canonical location:** `references/psychoprofile.md`
 
 Personality inference from public digital behavior. Use after SOCMINT collection has produced raw content (§18.15 in `references/people-investigation.md`): posts, transcripts, comments, timestamps, interaction patterns.

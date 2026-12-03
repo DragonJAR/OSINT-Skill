@@ -338,6 +338,7 @@ Essential browser extensions for maintaining chain-of-custody during investigati
 - **PageStash** (pagestash.io) — modern web archival tool for investigations
 - **Wayback CDX API advanced**: wildcard search, date filtering, MIME type filtering, collapse deduplication
 - **ArchiveBox** (archivebox.io) — self-hosted web archiving: screenshots, DOM, PDF, media, WARCs
+- **auto-archiver** (Bellingcat; github.com/bellingcat/auto-archiver) — bulk URL archival from CSV/Sheets to S3/Drive/local with hash outputs; `pip install auto-archiver` or Docker; core capture keyless, some enrichment channels need keys (auto-archiver.readthedocs.io). Verified 2026-12-02.
 - **Pagefreezer** — legal evidence preservation, Bluesky capture, social media archiving
 
 ### Chain-of-Custody Protocol
@@ -612,7 +613,8 @@ The skill version number changes ONLY when explicitly authorized by the skill ow
 
 When zipping or uploading the skill (Claude.ai Settings > Capabilities > Skills, Claude Code skills directory, or the API):
 
-- [ ] The skill folder is named `OSINT-Skill` — exactly matching the `name` field in SKILL.md frontmatter (no spaces, no underscores). Title-Case is allowed by this skill to honor the on-disk folder name; spec-preferred form is kebab-case (`osint-skill`); `bash scripts/lint.sh` enforces exact-case match
+- [ ] The repo folder is `OSINT-Skill`; frontmatter `name` is kebab-case `osint-skill`. The linter reports the case difference as advisory; `bash scripts/package_strict.sh` creates the exact-case `osint-skill/` folder for strict platforms
+- [ ] The package contains only `SKILL.md`, `LICENSE`, `references/`, and `scripts/`; no README, `.atl/`, `.env`, or local research files
 - [ ] SKILL.md is named exactly `SKILL.md` (case-sensitive); no README.md inside the skill folder
 - [ ] Frontmatter: `name` kebab-case ≤64 chars; `description` ≤1024 chars including WHAT + WHEN triggers; no XML angle brackets anywhere in the frontmatter
 - [ ] Run `bash scripts/lint.sh` — it must exit 0 before packaging
@@ -621,6 +623,24 @@ When zipping or uploading the skill (Claude.ai Settings > Capabilities > Skills,
 - [ ] The version in `metadata.version` and the latest Changelog entry in SKILL.md match
 
 ### Changelog (canonical version history)
+
+### v2.6.0 — Gap coverage (December 2026 practitioner audit)
+
+Implements the confirmed gaps from the 2025-26 practitioner audit (Bellingcat 2026 toolkit, SANS OSINT Summit 2025/2026, GIJN) — value-filtered: only techniques practitioners demonstrably use that the skill lacked, all endpoints live-verified 2026-12-02. New sections: people-investigation.md §34.21 (Wikidata SPARQL entity pivots — wbsearchentities name→QID, handle and corporate-tree queries tested keyless, crowd-edit discipline) and geoint-forensics.md §20.1 (source-camera attribution — JPEG DQT carving script with encoder-chain digest logic, PRNU same-device workflow with PCE epistemics via pypi prnu). geoint-forensics.md: ACARS/datalink archives (airframes.io) and Bellingcat Turnstone beside §37 ADS-B; commercial SAR open data (Capella + Umbra, keyless) in §19; motion-photo container detection/carving in the metadata strip matrix; machine-proposal gate cross-ref on AI geolocation. investigation-protocols.md §57.4: machine-proposed geolocation/identification gate (Bellingcat Oct-2026 validation: LLM gains large, humans remain key). recon-pipeline.md §8.3: keyless ASN/IP enrichment table (RIPEstat datasets, PeeringDB API). people-investigation.md: Nostr NIP-05 resolution in §18, keyless payment-handle checks (cash.app 200/404 semantics, venmo.com public pages; v5 JSON API retired), Vinted/Wallapop marketplace traces in §34.12. reporting §39: Bellingcat auto-archiver. Source hygiene: BinaryEdge removed everywhere (binaryedge.io and app.binaryedge.io both 404) and replaced by CriminalIP in fallback tables; Bluesky row re-anchored to the public.api.bsky.app AppView after jetstream.fly.dev proved unreachable from some networks. Excluded for low verifiability or overlap: grep.app API (429), Image-Forensics-Framework (404), OpenOpps/OpenSecrets. scripts/check_sources.sh CORE_URLS extended with the new keyless endpoints.
+
+Author: Jaime Restrepo — DragonJAR.
+
+### v2.5.1 — Agent Skills guide compliance
+
+Audit of `references/../SKILL.md` against *The Complete Guide to Building Skills for Claude* (Anthropic, January 2026). Fixes: `name` moved to kebab-case (`osint-skill`, the strict package already normalized it) so the repo now complies at source; description gained an explicit negative trigger (no credential testing, not for non-public data) and dropped the redundant "responds in the user's language" clause, which §0's Language Adaptation Rule already mandates; added an Examples block and a Troubleshooting block to SKILL.md, both recommended by the guide and missing before; the Reference Files table was rebuilt to remove nine rows that duplicated the §3 index (DRY) and to state *when* to load each remaining file; `scripts/lint.sh` gained Check 10, which enforces the guide's frontmatter rules deterministically (kebab-case name, description 1-1024 chars without angle brackets, compatibility 1-500 chars, license present, reserved words rejected). SKILL.md stays at 4,983 words, under the guide's 5,000-word ceiling, and the strict package still ships without README files. Reference headers and README badges bumped to 2.5.1. The folder/name case mismatch in the repo directory is reported as an advisory [INFO] line instead of a LOW finding: the guide's folder-match rule is soft, and the packaged folder matches exactly.
+
+Author: Jaime Restrepo — DragonJAR.
+
+### v2.5.0 — Acoustic GEOINT (§58) + Git History Identity (§59)
+
+New sections: `references/geoint-forensics.md` §58 (aircraft Doppler-curve geolocation: physics, feasibility triage, ADS-B and DEM data sources checked 2026-12-02, fit verification and confidence grading, self-audit countermeasures; upstream solver `github.com/AlanBacker/audio-flyover-geolocation`, MIT) and `references/people-investigation.md` §59 (commit-email archaeology, numeric noreply-id pivot that survives renames, org roster against real committers, pickaxe and secret-scanning stack, evidence grading and ethics). Source hygiene: six dead entries removed (ransomware.live, WalletExplorer, PasteDump, ThreatMiner, CodeTabs, corsproxy.io), SecurityTrails URL fixed, CORS relay chain re-verified and reduced to two, eight sources added (OpenInfraMap, Global Fishing Watch, Hacker News via Algolia, F5Bot, WhoPostedWhat, PublicWWW, Web-Check, people-search brokers). New `scripts/check_sources.sh` classifies endpoints as ALIVE, BLOCKED, FLAKY, UNREACHABLE or DEAD. Lint Check 9 flags reference-header version drift. The strict package no longer ships README files.
+
+Author: Jaime Restrepo — DragonJAR.
 
 ### v2.4.0 — Cross-Skill Value Integration + Testing Infrastructure
 

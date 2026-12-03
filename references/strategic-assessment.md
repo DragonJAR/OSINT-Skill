@@ -1,6 +1,6 @@
 # Strategic Assessment Reference
 
-> **Part of:** OSINT Skill v2.4 by Jaime Restrepo — DragonJAR
+> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
 > **Canonical location:** `references/strategic-assessment.md`
 
 Interpretive assessment of multi-actor events (conflicts, sanctions, corporate wars, political crises, "what does X mean for Y"). Use AFTER collection is done — the failure mode here is "wrong framework", not "missing data". Feeds §56 (Analytic Standards) judgments; all likelihood language comes from §56.1.

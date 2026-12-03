@@ -4,6 +4,7 @@
 *~
 .idea/
 .vscode/
+.atl/
 __pycache__/
 *.pyc
 osint-lint.*/

@@ -485,7 +485,7 @@ cf[-_]connecting[-_]ip|cf[-_]ipcountry|cf[-_]visitor[-_]scheme|cf[-_]worker|x[-_
 | crt.sh | Database overload (502/503) | `502 Bad Gateway` | Google dork `site:crt.sh`, web_scrape on cached Google |
 | Wayback CDX | Rate limit | `429 Too Many Requests` | Bing cache, Google cache |
 | rdap.org | Rate limit | `429` or slow response | web_scrape on whois.com, registrar WHOIS |
-| Shodan InternetDB | Rate limit | `429` | FOFA, ZoomEye, BinaryEdge |
+| Shodan InternetDB | Rate limit | `429` | FOFA, ZoomEye, CriminalIP |
 | VirusTotal | Rate limit + CAPTCHA | `429` + CAPTCHA | OTX, URLhaus, MalwareBazaar |
 | dnsdumpster.com | CAPTCHA | CAPTCHA iframe | RDAP, SecurityTrails |
 | LinkedIn | Login wall + Cloudflare | `checkpoint` URL, `cf-ray` | Google SERP snippets, public directory |

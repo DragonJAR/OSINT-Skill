@@ -15,7 +15,6 @@
 
 | Source | Endpoint / use | Returns |
 |---|---|---|
-| WalletExplorer | `walletexplorer.com/api/1/address?address=<BTC>&caller=research` | `wallet_id`, service label, `is_exchange` — links an address to a known service cluster |
 | OXT.me | transaction-graph visualization | cluster expansion, peel-chain rendering, counterparty labeling |
 | Blockstream.info | `blockstream.info/api/address/<addr>` and `/rawaddr/<addr>` | keyless JSON: balance, txs, confirmed/utxo — automation-friendly |
 | blockchain.info | `blockchain.info/rawaddr/<addr>` | keyless raw address data (rate-limited) |
@@ -350,7 +349,6 @@ Free structured feeds of ransomware-victim posts — every group, every victim, 
 | Feed | URL | Format |
 |---|---|---|
 | Ransomwatch | `raw.githubusercontent.com/joshhighet/ransomwatch/main/posts.json` + `groups.json` | JSON: group, victim title, `discovered` date |
-| Ransomwatch (mirror) | `ransomware.live` (`/v2/recentvictims`, `/v2/group/<name>`) | JSON, queryable by group |
 | RansomLook | ransomlook.io | API + UI, group/victim tracking |
 | DarkFeed | darkfeed.io | leak-site monitoring (registration) |
 
@@ -386,7 +384,7 @@ Stealer families have distinguishable log structures — identify the family bef
 - Cross-reference with clearnet data for attribution
 - Monitor for mentions of target organization
 
-**Keyword-variant watchlist (obfuscation-proof monitoring):** monitor all three common written forms of the target — `company.com`, `@company.com`, `company[dot]com` — plus internal codenames/product names. Clearnet paste search without Tor: `psbdmp.ws/api/search/<term>` (PasteDump API — search text, then open individual pastes for context); complement with GitHub/Gist search dorks (§7) and Stealer-log search vendors.
+**Keyword-variant watchlist (obfuscation-proof monitoring):** monitor all three common written forms of the target — `company.com`, `@company.com`, `company[dot]com` — plus internal codenames/product names. Search public GitHub/Gist dorks (§7) and authorized stealer-log vendors for clearnet corroboration.
 
 **Leak-claim verification gate:** ransomware groups and forum posters fabricate breach claims for extortion or reputation. A claim is a LEAD until verified: does the claimed data match known reality (employee counts, client names, schema plausibility)? Do sample records check out against independent verification? Claim frequency in a group's feed is marketing pressure, not evidence. Severity-triage verified leaks: P1 named executives/credentials live now, P2 corporate data, P3 stale/low-value. Timestamped evidence first — dark-web content vanishes; archive before analysis.
 

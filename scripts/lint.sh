@@ -138,7 +138,7 @@ else
     if [[ "$FM_NAME" == "$DIR_BASENAME" ]]; then
       ok "name '$FM_NAME' matches folder '$DIR_BASENAME'"
     elif [[ "$(echo "$FM_NAME" | tr '[:upper:]' '[:lower:]')" == "$(echo "$DIR_BASENAME" | tr '[:upper:]' '[:lower:]')" ]]; then
-      low "name '$FM_NAME' matches folder '$DIR_BASENAME' case-insensitively (exact-case platforms may require renaming the folder)"
+      echo "[INFO]   name '$FM_NAME' matches folder '$DIR_BASENAME' case-insensitively (advisory only: the strict package ships an exact-case osint-skill/ folder)"
     else
       high "name '$FM_NAME' does not match folder '$DIR_BASENAME' — rename the folder or update the 'name' field"
     fi
@@ -417,6 +417,87 @@ else
   if [[ "$drift" -eq 0 ]]; then
     ok "Catalog ↔ scanner mirror consistent: ${cat_total} catalog entries, ${scan_total} scanner tuples, ${cat_only_allowed} catalog-only exception(s)"
   fi
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CHECK 9: Reference header version drift
+# ═══════════════════════════════════════════════════════════════════════════
+TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
+echo "── Check 9: Reference header versions ────────────────────────────"
+if [[ -n "$FM_META_VERSION" ]]; then
+  hdr_drift=0
+  for ref in "$SKILL_DIR"/references/*.md; do
+    hdr_ver=$(grep -m1 -oE 'OSINT Skill v[0-9]+\.[0-9]+\.[0-9]+' "$ref" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+    if [[ -n "$hdr_ver" && "$hdr_ver" != "$FM_META_VERSION" ]]; then
+      medium "$(basename "$ref"): header says v$hdr_ver but metadata.version is $FM_META_VERSION"
+      hdr_drift=1
+    fi
+  done
+  if [[ $hdr_drift -eq 0 ]]; then
+    ok "Reference header versions match metadata.version ($FM_META_VERSION)"
+  fi
+else
+  low "cannot compare reference headers: metadata.version missing"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CHECK 10: Frontmatter per the Agent Skills guide
+# ═══════════════════════════════════════════════════════════════════════════
+TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
+echo "── Check 10: Frontmatter (Agent Skills guide) ─────────────────"
+fm_get() {
+  awk -v key="$1" '
+    NR==1 && /^---[[:space:]]*$/ { infm=1; next }
+    infm && /^---[[:space:]]*$/ { exit }
+    infm {
+      line=$0
+      if (line ~ "^" key ":") {
+        sub("^" key ":[[:space:]]*", "", line)
+        gsub(/^"|"$/, "", line)
+        print line
+        exit
+      }
+    }
+  ' "$SKILL_FILE"
+}
+FM_NAME_C=$(fm_get name)
+FM_DESC_RAW=$(fm_get description)
+FM_COMPAT=$(fm_get compatibility)
+FM_LICENSE=$(fm_get license)
+
+if [[ ! "$FM_NAME_C" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+  high "name '$FM_NAME_C' is not kebab-case (guide: letters, digits and hyphens only)"
+elif [[ "$FM_NAME_C" == *claude* || "$FM_NAME_C" == *anthropic* ]]; then
+  high "name '$FM_NAME_C' uses a reserved word (claude / anthropic)"
+else
+  ok "name is kebab-case: $FM_NAME_C"
+fi
+
+if [[ "$FM_DESC_RAW" == *"<"* || "$FM_DESC_RAW" == *">"* ]]; then
+  high "description contains XML angle brackets (forbidden in frontmatter)"
+elif [[ "$FM_DESC_LEN" -gt 1024 ]]; then
+  high "description is ${FM_DESC_LEN} chars (max 1024)"
+elif [[ "$FM_DESC_LEN" -lt 1 ]]; then
+  high "description is empty"
+else
+  ok "description: ${FM_DESC_LEN} chars, no angle brackets"
+fi
+
+if [[ -z "$FM_COMPAT" ]]; then
+  low "compatibility field absent (optional; 1-500 chars when present)"
+else
+  COMPAT_LEN=${#FM_COMPAT}
+  if [[ "$COMPAT_LEN" -gt 500 || "$COMPAT_LEN" -lt 1 ]]; then
+    high "compatibility is ${COMPAT_LEN} chars (guide allows 1-500)"
+  else
+    ok "compatibility: ${COMPAT_LEN} chars"
+  fi
+fi
+
+if [[ -z "$FM_LICENSE" ]]; then
+  low "license field absent (add it when publishing open source)"
+else
+  ok "license: $FM_LICENSE"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════

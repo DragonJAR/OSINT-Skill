@@ -19,7 +19,7 @@
 
 **Overpass geometry pinning:** use `around` proximity queries to collapse candidates — e.g. "water tower within 200 m of a soccer pitch" — via Overpass Turbo; combine with Bellingcat OSM Search. Country-sign shortcuts (verify against local standards): white X crossing markers → Canada; yellow diamond warning signs → USA/Canada; bollards with red reflectors → Netherlands; Mercosul plate format → Brazil/Argentina/Uruguay/Paraguay (pre-2023 Brazil format still common). When reverse image search fails entirely, Google Maps crowd-sourced photos of candidate spots are the final visual confirmation step.
 
-- **AI-powered geolocation:** GeoSpy AI (geospy.ai) — identifies photo location from visual analysis alone, up to meter-level accuracy; Picarta AI (picarta.ai) — predicts GPS location from image analysis, free tier available; Bellingcat Shadow-Finder — open-source shadow-based rapid geolocation tool
+- **AI-powered geolocation:** GeoSpy AI (geospy.ai) — identifies photo location from visual analysis alone, up to meter-level accuracy; Picarta AI (picarta.ai) — predicts GPS location from image analysis, free tier available; Bellingcat Shadow-Finder — open-source shadow-based rapid geolocation tool — AI proposals are hypotheses only: apply the §57.4 machine-proposal gate before any upgrade above TENTATIVE
 - Multi-engine reverse image search (Google Lens, Yandex, Bing, TinEye, Copyseeker, Lenso.ai, ImgOps aggregator)
 - **Face search engines:** Lenso.ai (AI face recognition), ProFaceFinder, FaceCheck.id, Social Catfish reverse image
 - **ImgOps** — meta-search tool sending images to Google, TinEye, Yandex, Bing simultaneously
@@ -54,6 +54,7 @@
 
 ### Satellite Imagery
 - 15 sources: Google Earth Pro, Sentinel Hub EO Browser, Maxar, Planet Labs, Airbus, NASA Worldview, Zoom Earth, Sentinel-2, Landsat, Copernicus, Bing Maps Aerial, Mapbox Satellite, Esri World Imagery, OpenAerialMap, USGS EarthExplorer
+- **Commercial SAR open data (free, keyless):** Capella Open Data (www.capellaspace.com/open-data; S3 bucket listing capella-open-data.s3.us-west-2.amazonaws.com) and Umbra Open Data (umbra.space/open-data) — X-band products that see through cloud and darkness; damage/change assessment where optical fails. Verified 2026-12-02; supplement to the Sentinel cascade, not replacement.
 - Comparison workflow: historical vs current, seasonal changes, construction progress
 - 3D terrain matching: Google Earth Pro terrain profiles
 - **Mapillary** (mapillary.com) — Meta's crowd-sourced street-level imagery, global coverage beyond Google
@@ -83,6 +84,30 @@ Google Images/Lens, Yandex Images, Bing Image Match, TinEye, Copyseeker, Perplex
 - Noise analysis
 - Metadata analysis (ExifTool, Jeffrey's Image Metadata Viewer)
 - C2PA/Content Credentials verification (Adobe Content Credentials, c2patool)
+
+### 20.1 Source-Camera Attribution (DQT + PRNU)
+
+**JPEG quantization tables (DQT)** — encoder fingerprint: every JPEG carries quality-scaled quantization tables (marker `0xFFDB`); camera/phone encoders, editors and each platform's re-encoder produce distinct tables. ExifTool does NOT expose them — carve directly (tested: quality 87 vs 92 vs a re-encode of the same source yield three different digests, 2026-12-02):
+
+```python
+import sys, hashlib
+def dqt_fingerprint(path):
+    b = open(path, 'rb').read()
+    i, tables = 2, []
+    while i + 3 < len(b):
+        if b[i] != 0xFF: break
+        marker, length = b[i+1], int.from_bytes(b[i+2:i+4], 'big')
+        if marker == 0xDB: tables.append(b[i+4:i+2+length])
+        elif marker == 0xD9: break
+        elif marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7: i += 2; continue
+        i += 2 + length
+    return hashlib.sha256(b''.join(tables)).hexdigest()[:16] if tables else None
+print(dqt_fingerprint(sys.argv[1]))
+```
+
+Identical digest across two "originals" = same encoder chain; a claimed original whose digest matches a platform re-encode = mislabeled re-download. Any re-encode REWRITES the DQT — the digest proves the encoder, never the camera model; cap at FIRM.
+
+**PRNU (photo-response non-uniformity)** — sensor fingerprint for same-device attribution: average residual noise over a reference set of photos known to come from the suspect device, then correlate the questioned image's residual. Toolchain: `pip install prnu` — `prnu.AverageNoise` (build fingerprint), `prnu.Compare(...).correlate()` (score; README guideline ≥0.008 suggests same camera). Epistemics: probabilistic method — a strong correlation is FIRM evidence only when the reference-set size is stated; weaker scores are INCONCLUSIVE and never an exclusion (re-compression destroys PRNU). Method overview: afip.org/research/metadata-forensics (Hany Farid).
 
 ### Synthetic Media Detection
 
@@ -119,6 +144,8 @@ Techniques:
 | Flickr / SmugMug | Preserved | Preserved + displayed | Partial |
 
 Consequences: EXIF-based geolocation is invalid on social-media re-downloads (report "not testable", not "no GPS data"); the "send as document" path is a real metadata leak vector for the ORIGINAL sender. Exiftool layer precedence: read XMP → IIM → EXIF; IIM is undefined in HEIC/AVIF/WebP/PNG. For safe sharing: `exiftool -xmp:GPS*= -all:all= file` strips GPS XMP + all metadata.
+
+**Motion-photo containers:** Google/Samsung motion photos embed the pre/post-capture seconds INSIDE the JPEG (appended MP4; XMP `GCamera:MotionPhoto` / legacy `MicroVideo` tags — exiftool exposes these tags, verified 2026-12-02); iPhone Live Photos pair HEIC+MOV as separate files. Detect: `exiftool -a -u -G1 file.jpg | grep -iE 'motion|microvideo'`; extract the appended video by splitting after the JPEG EOI marker (`FF D9`) or at the XMP-stated offset. Those extra seconds often carry audio and true capture geometry — pair with §58 Doppler and the §19 chronolocation cascade.
 
 - **Metagoofil** — extracts metadata (author names, software, network paths, printer names) from PDF/DOC/XLS/PPT found via Google on target domains
 - **FOCA** (ElevenPaths) — analyzes document metadata to map network infrastructure, users, software, hidden paths
@@ -192,6 +219,9 @@ Route by what is actually claimed: "unmodified photo" → signal forensics on th
 - **Flightradar24** (flightradar24.com) — real-time flight tracking via ADS-B, aircraft details, route history
 - **ADS-B Exchange** (adsbexchange.com) — uncensored unfiltered ADS-B data (no filtering)
 - **OpenSky Network** (opensky-network.org) — live flight tracking + historical states API
+- **Audio-derived aircraft position**: §58 turns a Doppler curve into a receiver location.
+
+**ACARS / datalink message archives:** airframes.io — searchable air-ground datalink messages (callsigns, squawk changes, route/discrete texts) that correlate a hex/tail with traffic patterns where ADS-B coverage is thin. Web app keyless but JS-heavy (app.airframes.io/messages/historical); REST API needs a FREE feeder key (docs.airframes.io) — Tier 2 ask-once. **Turnstone** (Bellingcat, self-hosted from github.com/bellingcat/adsb-history): historical ADS-B pattern analysis across regions/types/headings/altitudes — the tool behind the 2025-26 tanker-surge and deportation-flight findings. Its LLM-assigned "military" labels misclassify obscure types — filter by type code, never by label. Both verified 2026-12-02.
 
 ### Vehicle OSINT
 - **Vehicle OSINT Collection** (github.com/TheBurnsy/Vehicle-OSINT-Collection) — comprehensive list of vehicle investigation tools
@@ -204,3 +234,63 @@ Route by what is actually claimed: "unmodified photo" → signal forensics on th
 - **GeoWiFi** (github.com/GONZOsint/geowifi) — automated WiFi geolocation via WiGLE API
 - **OpenCellID** (opencellid.org) — open cell tower location database
 - **Techniques:** BSSID/SSID search → coordinates; cell tower triangulation; BLE beacon mapping; ALPR sensor network awareness
+
+## 58. Acoustic GEOINT (Aircraft Doppler Geolocation)
+
+Locate the recording point of an audio or video track from the Doppler curve of an aircraft that passed the microphone. No other part of this skill uses sound as a position source; this section pairs with §37 (ADS-B archives) and §19 (image geolocation).
+
+**Ethics gate (hard limit):** use this for public or newsworthy media, for auditing your own recordings, and for teaching or research. Never use it to locate a private individual's home, movements or daily routine from their audio. If the request is personal tracking, decline it and offer the self-audit path in §58.5 instead.
+
+### 58.1 Physics in one paragraph
+A source moving past a stationary microphone produces a falling tone: f(t) = f0·c / (c + v·cosθ(t)), where f0 is the engine or propeller tone, c the speed of sound and θ the angle between the flight path and the line of sight. The tone descends until closest approach and rises afterwards. The slope encodes radial speed and the symmetry point encodes the time of closest approach, so one curve narrows the candidate aircraft to a short list; matched against archived tracks, it yields the recording position together with the recorder's clock offset.
+
+- Propeller aircraft: strongest energy at 40–400 Hz, usually with two or three harmonics.
+- Helicopters: main rotor at 10–25 Hz, tail rotor at 50–120 Hz.
+- Turbojets: continuous turbine whine with no harmonic ladder — usable but harder to score.
+- Wind, traffic and music usually sit outside the 20–600 Hz band where the curve is cleanest.
+
+### 58.2 Feasibility triage (before any compute)
+| Condition | What it buys you | If missing |
+|---|---|---|
+| A clear descending narrow-band curve | The whole method | No curve, no acoustic fix — fall back to EXIF, shadows or the thunder envelope |
+| Date known or bounded to a few days | The ADS-B archive stays manageable | Ask for the date; do not search open-ended |
+| Region known at least to country level | Two-event mode still resolves | One event over a whole country returns too many candidates |
+| Recorder clock known ±2 s | One event can give a point | ±30 s yields only a strip along the track |
+| Aircraft transmits ADS-B | A track to fit against | Confirm coverage; never fit against a guessed flight |
+| Clean or lightly compressed audio | Curves survive | Heavy noise reduction erases the curve or merges two passes |
+
+Triage outcomes:
+- **Two or more curves in one continuous recording → two-event mode.** The time gap between the curves replaces the absolute clock: the most robust path, and the one to prefer.
+- **One curve with the clock known ±2 s → single-event mode.** Restrict the area; in dense airspace several aircraft can fit equally well.
+- **One curve with the clock only ±30 s → strip only.** Report a corridor, never a point.
+- **Thunder instead of an aircraft → envelope method.** Match the thunder envelope against lightning data and expect kilometre-level resolution, not metres.
+
+### 58.3 Data sources (availability checked 2026-12-02)
+| Source | Use |
+|---|---|
+| `github.com/adsblol/globe_history_2026` | Daily full-history ADS-B releases for the globe — the primary archive for track fitting |
+| `samples.adsbexchange.com/traces/2026/11/01/` | Public sample traces (first day of each month) for format validation and tests |
+| `github.com/wiedehopf/readsb` (README-json) | Trace file format and field semantics |
+| `github.com/wiedehopf/tar1090-db` | Aircraft database: type, registration, engine and rotor configuration |
+| `opensky-network.org` | Live and historical states as a secondary archive |
+| `copernicus-dem-30m.s3.amazonaws.com` | Copernicus GLO-30 elevation tiles — the only ground-elevation source the fit needs |
+| `icao.int` (Doc 8643) | Aircraft type to rotor and engine configuration, to predict the expected tone pattern |
+| `ecfr.gov` (14 CFR 91.225) | US ADS-B Out exemptions: below 10,000 ft outside Class B/C many aircraft transmit nothing |
+| `birdnet.cornell.edu` | Bioacoustic identification of birds or frogs in the recording — independent regional corroboration |
+
+Keyless unless an account is stated. Confirm each endpoint with `scripts/check_sources.sh` before a long run, and read the PNGs the tools produce instead of trusting the numbers alone.
+
+### 58.4 Workflow
+1. **Spectrogram.** Render a whitened narrow-band view (20–600 Hz) and read the image yourself — rising ridges are decoys, only falling ridges count as fly-overs.
+2. **Detection.** Extract candidate events with their time windows; a ridge that dips and rises again is two passes, not one.
+3. **Track matching.** Pull the candidate flight windows for that date from the ADS-B archive and keep only aircraft whose type matches the observed tone pattern.
+4. **Fit.** Grid-search receiver position and clock offset, scoring predicted against measured curves. The DEM removes sites with no line of sight to the aircraft.
+5. **Verification.** Re-render the overlay on three independent sections of the recording; require the best candidate to beat the runner-up by a clear margin and keep the mirror candidate in view — a straight constant-speed pass is symmetric, so a second clue (terrain, sun angle, sign text) decides between the two solutions.
+6. **Grading.** Publish only what the fit supports: coordinates with an uncertainty radius, a corridor when only a strip is resolvable, or the mirror pair side by side with the discriminator. Never round an ambiguous fit into a confident point.
+
+### 58.5 Countermeasures and self-audit
+- Risk grows near general-aviation airfields, flight schools and helicopter routes; several equally good candidates is itself a signal.
+- Before publishing, check the audio for descending tones (inaudible to the ear still shows in the spectrogram), then cut or replace the fly-over passage and check again.
+- Strip location metadata from the container: EXIF GPS, QuickTime `©xyz` and the creation timestamp.
+- Mains hum (ENF) is a parallel time-forensics channel when the clock is in doubt.
+- Reference solver (optional dependency, MIT): `github.com/AlanBacker/audio-flyover-geolocation` — numpy, scipy and matplotlib, DEM input through rasterio, ffmpeg for non-WAV input. The method above does not require it; the script is a convenience, not a dependency of this skill.

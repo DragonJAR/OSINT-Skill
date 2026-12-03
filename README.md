@@ -1,7 +1,7 @@
 # OSINT-Skill
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.4.0-green.svg)](SKILL.md)
+[![Version](https://img.shields.io/badge/version-2.6.0-green.svg)](SKILL.md)
 [![Author](https://img.shields.io/badge/author-DragonJAR%20SAS-orange.svg)](https://www.DragonJAR.org)
 [![Español](https://img.shields.io/badge/read%20in-Espa%C3%B1ol-blue.svg)](README.es.md)
 
@@ -19,13 +19,13 @@ cd ~/.claude/skills/
 git clone https://github.com/DragonJAR/OSINT-Skill OSINT-Skill
 ```
 
-**Claude.ai:** download the repo as ZIP, then Settings → Capabilities → Skills → Upload skill.
-
-**Strict platforms** reject capitals with `"Invalid skill name"` — generate a compliant package without touching the repo:
+**Claude.ai:** generate the upload package and upload it via Settings → Capabilities → Skills → Upload skill:
 
 ```bash
-bash scripts/package_strict.sh   # emits osint-skill-strict.zip (name: osint-skill)
+bash scripts/package_strict.sh   # emits osint-skill-strict.zip (folder + name: osint-skill, no READMEs or local metadata)
 ```
+
+The skill `name` is `osint-skill` (kebab-case, as the Agent Skills guide requires). The repo folder keeps its historical name; the packaged folder matches exactly. READMEs and local `.atl/` metadata are excluded.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ Every finding is documented with **source, URL, and confidence** (CONFIRMED / FI
 bash scripts/smoke_test.sh
 ```
 
-Runs the full linter, secret-scanner canaries, catalog/README claim regression checks, and size budgets. Exit 0 = healthy.
+Runs the full linter, secret-scanner canaries, catalog/README claim regression checks, size budgets, offline source-probe exit codes, and strict-package hygiene. Exit 0 = healthy.
 
 ## Safety
 
@@ -78,9 +78,10 @@ This skill refuses any investigation without a documented authorization gate (§
 OSINT-Skill/
 ├── SKILL.md                              # Skill definition (<5,000-word budget)
 ├── references/                           # 16 reference files
-├── scripts/lint.sh                       # Portable lint suite — 8 checks
-├── scripts/smoke_test.sh                 # Behavioral smoke tests — 8 assertions including catalog↔scanner mirror
+├── scripts/lint.sh                       # Portable lint suite — 10 checks
+├── scripts/smoke_test.sh                 # Behavioral smoke tests — lint, scanner, budgets, source probe, packaging
 ├── scripts/package_strict.sh             # Kebab-case zip packager
+├── scripts/check_sources.sh              # Live endpoint probe (ALIVE/BLOCKED/FLAKY/DEAD/UNREACHABLE)
 ├── scripts/secret_scan.py                # Byte-exact scanner — 62 secret patterns
 ├── README.md / README.es.md              # English / Español
 └── LICENSE

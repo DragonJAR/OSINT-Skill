@@ -187,14 +187,12 @@ When the agent runs in a browser shell (or `web_scrape` only) and the target API
 
 | Relay | URL pattern |
 |---|---|
-| corsproxy.io | `https://corsproxy.io/?url=<encoded>` |
-| AllOrigins (raw) | `https://api.allorigins.win/raw?url=<encoded>` |
-| CodeTabs | `https://api.codetabs.com/v1/proxy?quest=<encoded>` |
 | cors.eu.org | `https://cors.eu.org/<encoded>` |
+| AllOrigins (raw) | `https://api.allorigins.win/raw?url=<encoded>` (origin flaky; probe first) |
 
 Pseudocode (drop-in for any `web_scrape`-only agent):
 ```text
-PROXY_LIST = [corsproxy, allorigins_raw, codetabs, cors_eu_org]
+PROXY_LIST = [cors_eu_org, allorigins_raw]
 for make in PROXY_LIST:
     try:
         r = fetch(make(target_url), timeout=13000)
@@ -203,11 +201,13 @@ for make in PROXY_LIST:
 return None   # caller decides fallback (DNS-over-HTTPS, archive.today, Wayback)
 ```
 
-**Quotas & etiquette:** `corsproxy.io` and `allorigins.win` enforce per-IP rate limits; rotate first, burst only on-time-budgeted investigations, and never chain the same relay twice for the same target. Detect quota-exceeded markers in responses (`"API count exceeded"`, `"API Key Required"`, `"Increase Quota"`) and skip the rest of the chain for that target.
+**Quotas & etiquette:** `cors.eu.org` enforces per-IP rate limits; rotate first, burst only on-time-budgeted investigations, and never chain the same relay twice for the same target. Detect quota-exceeded markers in responses (`"API count exceeded"`, `"API Key Required"`, `"Increase Quota"`) and skip the rest of the chain for that target.
+
+**Relay volatility:** public bridges rot quickly. On the 2026-12-02 check `corsproxy.io` answered 401 (key now required) and the CodeTabs bridge 522, so both were dropped from the chain; `allorigins.win` flapped between 522 and 200 the same day. Probe the live chain with `scripts/check_sources.sh --relays` before relying on it, and prefer the agent's own HTTP tool or a self-hosted relay when one is available.
 
 ### 8.3 Subdomain & Endpoint Source Registry
 
-Eleven real-time API sources that aggregate passive-DNS, certificate-transparency, archive, and threat-intel pivots. All return JSON or text that `web_scrape` can parse. For agents with `http_request`, hit them directly; for browser-only agents, use the §8.2 proxy chain.
+Ten real-time API sources that aggregate passive-DNS, certificate-transparency, archive, and threat-intel pivots. All return JSON or text that `web_scrape` can parse. For agents with `http_request`, hit them directly; for browser-only agents, use the §8.2 proxy chain.
 
 **Subdomain sources** (return subdomains + sometimes IPs):
 
@@ -221,7 +221,6 @@ Eleven real-time API sources that aggregate passive-DNS, certificate-transparenc
 | RapidDNS | `https://rapiddns.io/subdomain/<DOMAIN>?full=1` | HTML scrape | Regex `([a-z0-9][a-z0-9\-\.]*\.<DOMAIN>)` |
 | DNSRepo | `https://dnsrepo.noc.org/?domain=<DOMAIN>` | HTML scrape | Regex same as RapidDNS |
 | AlienVault OTX | `https://otx.alienvault.com/api/v1/indicators/domain/<DOMAIN>/passive_dns?limit=500&page=<N>` | JSON, paginated | Direct fetch works; paginate up to 5 pages |
-| ThreatMiner | `https://api.threatminer.org/v2/domain.php?q=<DOMAIN>&rt=5` | JSON | Free, no auth; `results` array |
 | Wayback CDX | `https://web.archive.org/cdx/search/cdx?url=*.<DOMAIN>/*&output=text&fl=original&collapse=urlkey&limit=50000` | text stream | Stream-paginate with 50k cap; mixed-content-safe via https |
 
 **Endpoint sources** (return URLs + sometimes HTTP status):
@@ -233,6 +232,16 @@ Eleven real-time API sources that aggregate passive-DNS, certificate-transparenc
 | OTX URL list | `https://otx.alienvault.com/api/v1/indicators/domain/<DOMAIN>/url_list?limit=500&page=<N>` | JSON, paginated | Paginate up to 10 pages; HTTP code in `result.urlworker.http_code` |
 | URLScan.io | `https://urlscan.io/api/v1/search/?q=page.domain:<DOMAIN>&size=100` | JSON | Same endpoint as subdomain use; reuse result |
 | HackerTarget | `https://api.hackertarget.com/pagelinks/?q=https://<DOMAIN>` | text | One URL per line; skip static assets (`.png .ico .woff …`) |
+
+**ASN/IP & network enrichment (keyless JSON, verified 2026-12-02):**
+
+| Source | Endpoint | Mode | Notes |
+|---|---|---|---|
+| RIPEstat as-overview | `https://stat.ripe.net/data/as-overview/data.json?resource=AS<NNNNN>` | JSON | ASN → holder + country; first call of the ASN chain |
+| RIPEstat announced-prefixes | `https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS<NNNNN>` | JSON | ASN → live announced prefixes |
+| RIPEstat prefix-overview | `https://stat.ripe.net/data/prefix-overview/data.json?resource=<IP_or_prefix>` | JSON | IP/prefix → ASN + holder + covering prefix |
+| PeeringDB netixlan | `https://www.peeringdb.com/api/netixlan?asn=<ASN>` | JSON | ASN → IXP ports; exchange/facility footprint |
+| PeeringDB net | `https://www.peeringdb.com/api/net?limit=1&name__startswith=<NAME>` | JSON | Org name → ASN resolution |
 
 **Pagination rule:** when a source returns `next != null` or results >= the requested limit, paginate up to `maxPages` (subdomains: 5; endpoints: 10). When `maxPages` is reached, move on — exhaustive pagination rarely yields new subdomains beyond page 3.
 

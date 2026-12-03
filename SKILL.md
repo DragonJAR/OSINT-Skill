@@ -1,16 +1,16 @@
 ---
-name: OSINT-Skill
-description: "Agent-agnostic open-source intelligence (OSINT) framework covering recon pipeline, subdomain and asset discovery, identity fabric, API/JS deep analysis, mobile/cloud attack surface, breach and stealer-log intel, secret hunting with validators, email/phone investigation, SOCMINT, person/corporate investigation with entity resolution and anti-hallucination gates, GEOINT/chronolocation, image, video and synthetic-media forensics, marine/air/vehicle OSINT, crypto tracing, threat-actor and dark-web/Telegram/Discord research, WAF/CDN bypass, vuln prioritization, phishing feasibility, supply chain, bug bounty reporting, and OPSEC. Use when the user asks to investigate a person or company, map a domain attack surface, check breaches or leaked secrets, geolocate an image or video, verify a deepfake, trace a wallet, research threat actors, or produce cited intelligence reports. Works with any AI agent providing web search and page reading; MCP-first with graceful degradation. Responds in the user's language."
+name: osint-skill
+description: "Agent-agnostic open-source intelligence (OSINT) framework covering recon pipeline, subdomain and asset discovery, identity fabric, API/JS deep analysis, mobile/cloud attack surface, breach and stealer-log intel, secret hunting with validators, email/phone investigation, SOCMINT, person/corporate investigation with entity resolution and anti-hallucination gates, GEOINT/chronolocation, image, video and synthetic-media forensics, marine/air/vehicle OSINT, crypto tracing, threat-actor and dark-web/Telegram/Discord research, WAF/CDN bypass, vuln prioritization, phishing feasibility, supply chain, bug bounty reporting, and OPSEC. Use when the user asks to investigate a person or company, map a domain attack surface, check breaches or leaked secrets, geolocate an image, video or audio, verify a deepfake, trace a wallet, research threat actors, or produce cited intelligence reports. Passive public-source work only: no intrusive scanning, exploitation or credential testing. Not for non-public data."
 compatibility: "Any AI agent with web search plus page reading (Claude, GPT, Gemini, Llama, Mistral). Live queries need network access; bundled scripts need Python 3 or Bash. Works on Claude.ai, Claude Code, and the API."
 license: "Apache-2.0"
 metadata:
   author: "Jaime Restrepo — DragonJAR"
-  version: "2.4.0"
+  version: "2.6.0"
   category: "osint"
   tags: [osint, reconnaissance, threat-intel, geoint, socmint, breach-intel]
 ---
 
-> **Folder vs skill name:** folder is `OSINT-Skill`; `name` matches it exactly (linter-enforced). Strict platforms reject capitals with an "Invalid skill name" upload error; for those, package as `osint-skill`.
+> **Folder vs skill name:** folder is `OSINT-Skill`; `name` is the kebab-case `osint-skill` required by strict platforms. The linter treats their case difference as advisory; package the skill as `osint-skill`.
 
 # OSINT - Open Source Intelligence
 
@@ -172,7 +172,7 @@ Parse the user's intent and classify the request into exactly ONE investigation 
 
 For the classified investigation type, use this source priority matrix. Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Tier 2 before Tier 3.
 
-- **Tier 1 — FREE, no registration, no API key** (execute always): `web_search` + `web_scrape` (native), crt.sh, Wayback CDX, RDAP, Shodan InternetDB, HudsonRock Cavalier, VirusTotal web, OTX, Google dorking, HIBP website search, DNSDumpster, GitHub Search, NVD/CISA KEV, Google Maps/Earth, blockchain explorers, archive.today
+- **Tier 1 — FREE, no registration, no API key** (execute always): `web_search` + `web_scrape` (native), crt.sh, Wayback CDX, RDAP, Wikidata, Shodan InternetDB, HudsonRock Cavalier, VirusTotal web, OTX, Google dorking, HIBP website search, DNSDumpster, GitHub Search, NVD/CISA KEV, Google Maps/Earth, blockchain explorers, archive.today
 - **Tier 2 — free but requires registration** (ask the user ONCE per source per session): Hunter.io, Shodan full, Censys, SecurityTrails, FOFA, ZoomEye, IntelX, Tracxn, Crunchbase. Local CLI tools (no account): PhoneInfoga, Holehe, theHarvester
 - **Tier 3 — paid / API key** (warn the user explicitly before any use): DeHashed, PimEyes, FaceCheck.id, Shodan API, Maltego, Recorded Future, DomainTools
 
@@ -275,7 +275,7 @@ This skill is for assets the operator owns or has written authorization to asses
 ## 2. Core Framework (references contain full specifications)
 
 ### §2.1 Confidence Levels
-Every assertion carries a confidence level: **TENTATIVE** (single source, indirect, or unverified), **FIRM** (two independent sources, or one directly observed primary with verified provenance), **CONFIRMED** (three or more independent corroborations — tier-quality rules in §2.3). Identity linkage has a stricter gate: 3 independent weak signals, OR 1 strong + 1 weak, before asserting linkage. See `references/people-investigation.md` §33 for confidence upgrade paths per asset type.
+Every assertion carries a confidence level: **TENTATIVE** (single source or unverified), **FIRM** (two independent sources, or one primary with verified provenance), **CONFIRMED** (3+ independent corroborations — tier rules in §2.3). Identity linkage needs 3 weak signals, or 1 strong + 1 weak. Upgrade paths: `references/people-investigation.md` §33.
 
 ### §2.2 Output Format & Source Citation
 Every finding uses this schema: `id, module, asset_key, category, severity, confidence, title, description, evidence (url, timestamp, sha256, raw), references, remediation`. **Citation discipline (MANDATORY)**: Format `[Source Name | URL] → [finding] (confidence: [level])`. Every fact MUST include explicit source attribution. Provenance chain: `Search query → Result URL → Extracted data → Confidence level`. For person investigations, use the Per-Person Report Structure (§41 in `references/people-investigation.md`).
@@ -310,14 +310,16 @@ Sock-puppet management, detectability tagging (Low/Medium/High), detection-aware
 | 16 | Vulnerability Prioritization | CISA KEV +50, EPSS +30, P0-P3 tiers | `references/breach-waf-vuln.md` |
 | 17 | Email and Phone | Harvesting, security audit, phone intel, header forensics | `references/email-phone.md` |
 | 18 | People and Social Media | Username enumeration (640+ sites), SOCMINT deep analysis, face search | `references/people-investigation.md` |
-| `references/psychoprofile.md` | Personality inference from public behavior: MBTI/Big-Five markers, writing-style quantification, confidence by data-point count, ethics gate |
-| `references/strategic-assessment.md` | Multi-actor event assessment: 4-layer stakeholder scan, n×n interaction matrix, scenario projections with watch signals, fact-class discipline |
+| — | Personality Profiling | MBTI/Big-Five markers, writing-style quantification, confidence by data-point count, ethics gate | `references/psychoprofile.md` |
+| — | Strategic Assessment | 4-layer stakeholder scan, n×n interaction matrix, scenario projections, fact-class discipline | `references/strategic-assessment.md` |
 | 19 | GEOINT | AI geolocation, EXIF, shadow analysis, chronolocation, satellite | `references/geoint-forensics.md` |
 | 20 | Image/Video Forensics | Reverse image (10+ engines), ELA, synthetic media, C2PA | `references/geoint-forensics.md` |
 | 21 | Cryptocurrency | Multi-chain, DeFi, mixer tracing, exchange profiling | `references/crypto-threat-darkweb.md` |
 | 22 | Threat Actor | 7-step workflow, attribution, 20+ country pivots | `references/crypto-threat-darkweb.md` |
 | 23 | Dark Web + Telegram | Tor discovery, Telegram OSINT toolkit, Discord | `references/crypto-threat-darkweb.md` |
 | 24 | Phishing Infrastructure | Feasibility shortlist, SPF/DMARC matrix, pretext templates | `references/phishing-advanced.md` |
+| 58 | Acoustic GEOINT | Doppler-curve geolocation from audio | `references/geoint-forensics.md` |
+| 59 | Git History Identity | Commit emails, noreply IDs, pickaxe | `references/people-investigation.md` |
 | 25 | Advanced Techniques | gRPC/WebSocket, serverless, WebRTC, WAF fingerprinting | `references/phishing-advanced.md` |
 | 26 | Collaboration and SaaS | Notion, Confluence, Slack/Discord/Telegram discovery | `references/phishing-advanced.md` |
 | 27 | Sector-Specific Recon | Healthcare, finance, ICS/SCADA/OT, IoT, government | `references/phishing-advanced.md` |
@@ -370,27 +372,48 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 
 ## Reference Files
 
-| File | Contents |
+Four files carry no numbered sections; the other twelve are indexed in §3 and §5-§6.
+
+| File | Load when |
 |---|---|
-| `references/wordlists.md` | Probe paths, bucket permutations, vendor fingerprints, country dorks, disposable domains |
-| `references/sources.md` | Tier 1/2/3 source tables, signup URLs, ask-the-user prompt templates |
-| `references/regex-catalog.md` | Secret-pattern catalog (63 tagged patterns), endpoint extraction, anti-block detection |
-| `references/validators.md` | Read-only secret validators (15+ providers) and enumeration workflows |
-| `references/recon-pipeline.md` | 7-8: Recon pipeline, asset graph discipline, URL-pattern library |
-| `references/identity-api-cloud.md` | 9-13, 38: Identity fabric, API/JS discovery, mobile, cloud, MCP + AI agent workflows |
-| `references/breach-waf-vuln.md` | 14-16: Breach intel, WAF/CDN bypass, vuln prioritization |
-| `references/email-phone.md` | 17 (+17.5-17.7): Email harvesting, phone intel, header forensics |
-| `references/people-investigation.md` | 18, 33, 34, 40, 41 (+§18.15, §34.20): People OSINT, SOCMINT, orchestrator, output format |
-| `references/geoint-forensics.md` | 19-20, 36-37: GEOINT, chronolocation, forensics, MOVINT |
-| `references/crypto-threat-darkweb.md` | 21-23 (+§22.4, §23.5): Crypto, threat actors, dark web, Telegram/Discord |
-| `references/phishing-advanced.md` | 24-27, 35: Phishing, advanced techniques, SaaS discovery, sector recon, supply chain |
-| `references/reporting-bugbounty.md` | 4, 28-32, 39, 50, 53-54: Reporting, bug bounty, tools, evidence, self-tests, anti-patterns, persistence, maintenance, OPSEC |
-| `references/investigation-protocols.md` | 42-49, 51-52, 55-57: Contradiction, quality gate, URL validation, freshness, adversarial, privacy, multi-target, JSON schema, anti-block, multi-agent, troubleshooting, analytic standards, swarm/insight/depth-score |
+| `references/sources.md` | You need a live source, its access tier or a signup URL |
+| `references/regex-catalog.md` | You scan code or config for secrets, tokens and endpoints |
+| `references/validators.md` | You verify a candidate credential or enumerate a provider |
+| `references/wordlists.md` | You brute-force paths, buckets or vendor fingerprints |
+| `references/reporting-bugbounty.md` | Report writing, bug bounty workflow, tool catalog, evidence chain, OPSEC, skill maintenance |
+| `references/investigation-protocols.md` | Quality gates, URL validation, freshness, adversarial and multi-agent protocols |
+
+---
+
+## Examples
+
+- "Who is behind this domain?" → §7-8 recon pipeline, then §9 identity fabric, then §18 people, then §40-41 per-person report.
+- "Is this photo from last week's protest?" → §19 GEOINT: EXIF, shadow analysis, chronolocation.
+- "Did my key leak?" → §14 breach intel, §11 secret-pattern scan, then read-only validation via `references/validators.md`.
+
+## Troubleshooting
+
+- A source returns nothing: apply the §51 anti-block chain and run `scripts/check_sources.sh` before retrying.
+- Two sources disagree: apply §42 contradiction resolution before reporting either.
+- A URL looks fabricated: §44 gate, visit before citing.
+- Full runbook: `references/investigation-protocols.md` §55-57, and self-test prompts in §32.
 
 ---
 
 ## Changelog
 
+### v2.6.0 — Gap coverage: Wikidata pivots, camera forensics, ACARS, keyless refreshes
+
+Details: `references/reporting-bugbounty.md` §53.
+
+### v2.5.1 — Agent Skills guide compliance
+
+kebab-case name, negative trigger, examples, troubleshooting, DRY reference table, frontmatter lint.
+
+### v2.5.0 — Acoustic GEOINT, Git History Identity
+
+New §58 and §59; 8 sources added, 6 dead removed.
+
 ### v2.4.0 — Cross-Skill Integration + Testing
 
-Canonical version history: `references/reporting-bugbounty.md` §53. New: psychoprofile reference, §55 troubleshooting, §56 analytic standards, §57 collaboration patterns, CORS-proxy chain, 11-source registry, Shodan/Certstream pivots, 41-dork tiered Google catalog, MOVINT durable identifiers, IBAN fiat rails, wallet clustering, §17.6.6 number-recycling integrity, §54.3.1 elicitation gates, §56.10 base-rate discipline, Aleph/OpenSanctions sources, smoke tests, strict-packaging script.
+Details: `references/reporting-bugbounty.md` §53.

@@ -22,6 +22,8 @@ Tools: WhatsMyName (v2 — 640+ sites at whatsmyname.pro), Sherlock, Maigret, Na
 **X/Twitter identifier persistence:** the numeric user ID is permanent — resolve via `x.com/i/user/<id>`; it survives every rename. Archived t.co redirects preserve the handle at posting time: the same tweet ID resolving under two different handles = confirmed rename (username archaeology). memory.lol indexes username→account history. Numeric suffixes in handles are often postal codes, birth years, or area codes — cross-reference gazetteers before treating as noise.
 
 **Strava / fitness OSINT:** public activity heat-maps reveal training locations; privacy-zone shape analysis (visible "hole" radius around a home) localizes residence within ~250–500 m even without exact pins; segment leaderboards leak names of users who liked/kudoed; club membership gives employer/school corroboration. Ethical gate: §47 applies — pattern-of-life inference from fitness platforms for private individuals requires proportionality review (stalking-adjacent).
+
+**Payment-handle profiles (keyless, platform-native):** `https://cash.app/$<cashtag>` → 200 = live profile (display name, cashtag), 404 = free or nonexistent; `https://venmo.com/<handle>` → public profile page (the JSON API v5 public endpoint is retired — page view only); Zelle exposes no public profile surface (bank rail only). Handle existence ≠ identity — run §33 verification before linking it to the subject.
 - **FootprintIQ** — scans 500+ platforms for username enumeration and profile verification
 - **NameCheckr** — checks 56 sites simultaneously as secondary verification
 - **osint-namecheckers-list** (GitHub) — curated master list of 50+ username checking tools
@@ -58,6 +60,7 @@ Technique: Reverse email lookup to find associated accounts and profiles.
 - Bluesky: AT Protocol DID resolution, Lexicon API, firehose analysis; guide: OSINT Combine Bluesky Guide
 - Threads: Meta ecosystem cross-referencing, account linking; guide: OSINT Combine "Pulling Threads"
 - Mastodon/Fediverse: instance jurisdiction, WebFinger, FediSearch; tools: OSoMe (osome.iu.edu), instances.social directory
+- Nostr: NIP-05 identity `<localpart>@<domain>` resolves keyless via `https://<domain>/.well-known/nostr.json?name=<localpart>` → pubkey + relay list (spec: nips.nostr.com/50; relay search per NIP-50). A non-resolving NIP-05 name means a DNS/hosting change, not necessarily a deleted account.
 - **OSINT Combine** (osintcombine.com) — comprehensive social media investigation guides for all major platforms
 - **ShadowDragon SocialNet** — enterprise platform capturing data from 200+ social networks
 - **Social Links SL Professional** — deep analysis across social media, blockchains, messengers, dark web
@@ -107,7 +110,7 @@ When a target's email is unknown, derive candidate addresses and verify:
 3. **Verify candidates** (in order of reliability):
    - Check LinkedIn profile contact info (if publicly listed)
    - Use Holehe to check if email appears in breach data
-   - Search GitHub commits for email patterns (git log format)
+   - Search GitHub commits for email patterns (git log format) — full recipe: §59
    - Search Google for the email string directly
    - Check RDAP/WHOIS records for domains the person owns
    - Use Epieos for cross-platform account discovery
@@ -501,6 +504,8 @@ Turn gamertags and gaming profiles into intelligence:
 - **Fakespot**: analyzes Amazon/eBay/Walmart reviews for authenticity — fake review detection, reviewer profiling
 - **ReviewMeta**: Amazon review auditor filtering suspicious reviews — identify reviewer identities and patterns
 - **MercadoLibre**: profile analysis, review patterns, purchase history indicators
+- **Vinted**: seller listings, ratings, item history and location traces via public API — `github.com/EchterAlsFake/Vinted_OSINT` (pip installable; verified 2026-12-02)
+- **Wallapop**: public seller pages — bot-walled (HTTP 403 to curl); browser view only, confirm the profile renders natively before citing
 
 ### 34.13 Academic Verification (Enhanced)
 Beyond the sources in Section 34.3, additional verification tools:
@@ -568,7 +573,7 @@ When authenticated LinkedIn access is unavailable (the most common scenario for 
 
 ### 34.19 Entity Resolution Graph
 
-When multiple profiles, accounts, or records are found during a person investigation, the Entity Resolution Graph (ERG) systematically determines whether they refer to the same person or different individuals. This goes beyond the name collision scoring in Section 18.6 by creating an explicit graph of connections and evidence.
+When multiple profiles, accounts, or records are found during a person investigation, the Entity Resolution Graph (ERG) systematically determines whether they refer to the same person or different individuals. This goes beyond the name collision scoring in Section 18.6 by creating an explicit graph of connections and evidence. For notable people and organizations, resolve canonical identifiers and sameAs links first with the Wikidata SPARQL pivots in §34.21.
 
 #### Edge Provenance & Temporal Discipline (graph hygiene)
 
@@ -1121,6 +1126,34 @@ FOR EACH relationship:
 
 ---
 
+### 34.21 Structured Entity Pivots (Wikidata SPARQL)
+
+Wikidata is the cheapest structured pivot in the stack: keyless, deterministic JSON, and every entity carries cross-identifier links that survive renames (X/Instagram handles, official websites, VIAF/ISNI, corporate trees). Coverage is biased toward notable entities — a missing QID proves nothing.
+
+Two endpoints (keyless, verified 2026-12-02):
+- Entity search (name → QID): `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=<name>&language=en&format=json`
+- Query (SPARQL → JSON): `https://query.wikidata.org/sparql?format=json&query=<URL-encoded SPARQL>` — send a descriptive `User-Agent` (WDQS policy); 60s server timeout; always bound queries with LIMIT.
+
+Canonical queries (both tested returning bindings, 2026-12-02):
+
+```
+# 1. Person by X/Twitter handle (P2002) — survives account renames
+SELECT ?item ?itemLabel WHERE {
+  ?item wdt:P2002 "BarackObama".
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+
+# 2. Corporate tree: subsidiaries (P355) of an entity — pair with §34.20.1
+SELECT ?sub ?subLabel WHERE {
+  ?sub wdt:P355 wd:Q95.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+} LIMIT 50
+```
+
+High-value properties: P569/P570 birth/death dates, P108 employer, P69 education, P734/P735 family/given name, P2002 X handle, P2003 Instagram, P856 website, P127/P749 owned-by/parent org, P159 HQ, P452 industry, P131 located-in.
+
+Discipline: crowd-edited like Wikipedia — treat every statement as a LEAD; run the §33.2 checklist before linking to a subject; identifiers still need platform-native confirmation; never cite Wikidata alone as identity confirmation (§40.2 applies).
+
 ## §40. Person Investigation Query Orchestrator
 
 When investigating a person, follow this EXACT query sequence. Each step builds on previous findings. Execute in order, stop when you have enough data. This section is agent-agnostic — use whichever tool satisfies the UCI capability name (see Step 0.0).
@@ -1598,3 +1631,32 @@ INVESTIGATION NOTES:
 | Name + photo + context (multiple sources) | CONFIRMED | VERIFIED |
 
 (Localize labels into the user's language — e.g., CANDIDATE -> CANDIDATO, VERIFIED -> VERIFICADO — per the Language Adaptation Rule.)
+
+## 59. Git History Identity Archaeology
+
+Repository history keeps identity evidence that web profiles clean up: the mailbox a commit was authored from, the numeric account id inside a `noreply` address, the authors who never appear on the organisation roster. This section turns that material into graded findings for the §18 and §34 workflows, and it extends the secret-hunting workflow in `references/regex-catalog.md` with an identity lens.
+
+### 59.1 The commit-email trail
+- Clone with `--mirror` (all refs, not only the default branch) and read authors with `git log --format='%an|%ae|%ad' --all`. The profile shows a display name; the history shows the machine identity behind it.
+- Read the same data without cloning: `api.github.com/repos/<owner>/<repo>/commits` exposes `author.email`, and `github.com/<owner>/<repo>/commit/<sha>.patch` renders the diff with its `From:` header.
+- Deletions are edits with memory: `git log --diff-filter=D` names files the author removed, and those names are often the better pivot than what survived.
+
+### 59.2 The numeric noreply pivot
+- A privacy-mode commit address embeds the internal user id: `12345678+login@users.noreply.github.com`. Renames, rebrandings and deleted accounts leave the id behind, and `api.github.com/user/<id>` resolves it to the current login.
+- A noreply id bridging an old alias to a present account is a linkage, not an identity: grade it with the §33 rules and look for a second confirmation before naming a person.
+- Commits made before the "keep my email private" toggle often carry a plain mailbox with a timestamp. Report it as a historical data point, not as a present preference.
+
+### 59.3 The organisation as a social graph
+- Compare the published roster (`api.github.com/orgs/<org>/public_members`) with the real committers of the repositories. Accounts that ship code without appearing on the roster are a finding on their own.
+- Stars, watches, forks and gists are hard-to-fake actions; they describe what someone works on better than a self-written bio does.
+- Commit cadence, commit-time distribution and time-zone clustering approximate collaboration structure and, sometimes, the working hours of a contributor's day.
+
+### 59.4 Searching history without cloning everything
+- Web code search covers the default branch of indexed repositories only. It is a discovery instrument, not a completeness claim; say so in the report.
+- Pickaxe over a mirror clone finds where a string entered or left the tree: `git log -S'<token>' --all --oneline`. Pair it with the regex catalog in `references/regex-catalog.md` for secret-shaped strings, and run `trufflehog` or `gitleaks` over the same mirror for the systematic pass.
+- Deleted work survives: a commit stays reachable through any fork that retained the sha, and unlisted secret gists remain readable by URL while the link stays unshared.
+
+### 59.5 Grading and ethics
+- Never authenticate with a recovered credential — not even once, not even read-only. Validate the shape with `references/validators.md` and handle the rest under the disclosure rules in `references/reporting-bugbounty.md`.
+- Report the three layers separately: the commit-mailbox claim, the noreply-id linkage and each corroboration. Self-asserted profile text is the weakest layer; a commit sha, a stable id and a matching organisation roster are stronger.
+- Attach the commit sha as the evidence pointer for every claim, so the reader can re-check the exact line that supports it.

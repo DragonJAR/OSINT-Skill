@@ -1,7 +1,7 @@
 # OSINT-Skill
 
 [![Licencia](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.4.0-green.svg)](SKILL.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.6.0-green.svg)](SKILL.md)
 [![Autor](https://img.shields.io/badge/autor-Jaime%20Restrepo%E2%80%94DragonJAR-orange.svg)](https://www.DragonJAR.org)
 [![English](https://img.shields.io/badge/read%20in-English-blue.svg)](README.md)
 
@@ -15,7 +15,7 @@ cd ~/.agents/skills/
 git clone https://github.com/DragonJAR/OSINT-Skill OSINT-Skill
 ```
 
-La carpeta es `OSINT-Skill` para coincidir con el campo `name:`. Las plataformas estrictas rechazan mayúsculas con `"Invalid skill name"` — empaqueta como `osint-skill` para esos casos.
+El campo `name:` es `osint-skill` (kebab-case, como exige la guía de Agent Skills de Anthropic). La carpeta del repo conserva su nombre histórico; la carpeta empaquetada coincide exactamente. Los README y los metadatos locales `.atl/` quedan excluidos.
 
 ## Requisitos
 
@@ -64,11 +64,12 @@ Esta skill rechaza cualquier investigación sin compuerta de autorización docum
 
 ```
 OSINT-Skill/
-├── SKILL.md                              # Definición de la skill (4.941 palabras / 5.000 de presupuesto)
+├── SKILL.md                              # Definición de la skill (<5.000 palabras)
 ├── references/                           # 16 archivos de referencia
-├── scripts/lint.sh                       # Linter portable — 8 chequeos
-├── scripts/smoke_test.sh                 # Tests de humo (8 aserciones)
+├── scripts/lint.sh                       # Linter portable — 10 chequeos
+├── scripts/smoke_test.sh                 # Tests de humo (lint, scanner, presupuestos, sonda, empaquetado)
 ├── scripts/package_strict.sh             # Empaquetador kebab-case para plataformas estrictas (osint-skill-strict.zip)
+├── scripts/check_sources.sh              # Sonda de endpoints en vivo (ALIVE/BLOCKED/FLAKY/DEAD/UNREACHABLE)
 ├── scripts/secret_scan.py                # Scanner byte-exacto — 62 patrones de secretos
 ├── README.md / README.es.md              # English / Español
 └── LICENSE
