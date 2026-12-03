@@ -20,14 +20,16 @@
 | blockchain.info | `blockchain.info/rawaddr/<addr>` | keyless raw address data (rate-limited) |
 | mempool.space | `mempool.space/api/address/<addr>` | keyless; fee-rate + mempool context; good for peel-chain following |
 
-**Clustering heuristics (expand a wallet into an entity):**
+**Clustering heuristics (candidate links, not proof of a single entity):**
 
-1. **Common-input-ownership:** all inputs to one transaction are controlled by one entity — every input address joins the cluster.
-2. **Consolidation wallets:** multiple ransom payments converging into one wallet = one operator receiving from N victims — victim count lower-bounds at the input count.
-3. **Peel chains:** sequential transactions each spending to a fresh address with diminishing outputs. **Follow the LARGER output at every hop** (the small output is change); round BTC amounts indicate deliberate peels. Render with OXT or script against mempool.space.
-4. **Named destinations:**Wasabi/Samourai (coinjoin), ChipMixer (deprecated after 2024 seizure), Binance/OKX/Kraken hot wallets — a peel chain ending in an exchange deposit address pivots the investigation to subpoena/LE territory; a coinjoin entry marks the deliberate-laundering boundary.
+1. **Common-input-ownership:** a transaction spending several inputs is consistent with common control, so analysts often join those addresses into a candidate cluster. It is a heuristic, not identity proof: collaborative transactions, custodial/batch services and privacy protocols can combine inputs from different owners. Record the assumption and seek independent ownership evidence.
+2. **Consolidation candidates:** several payments converging into one address can indicate coordinated consolidation, but the recipient may be an exchange, custodian or payout service. Input count does **not** establish N victims or a lower bound; deduplicate addresses and corroborate victim count with case-specific records.
+3. **Peel-chain candidates:** a sequence spending to fresh addresses with a likely change output can suggest a peel chain. Change is not always the smaller output — fees, wallet coin selection and payment sizes vary — so reconstruct prior change ownership and transaction semantics instead of mechanically following the largest output. Round amounts are compatible with structured payments, not proof of deliberate peeling.
+4. **Named destinations:** exchange hot wallets and CoinJoin services are useful pivots, but a deposit address does not by itself identify the account holder, and CoinJoin participation does not prove laundering intent. Wasabi/Samourai participation, ChipMixer history and exchange deposits are behavioral signals requiring separate attribution and intent evidence.
 
-**Address-format quick decode (validates the asset before any tracing):**
+**Signals versus intent:** transaction structure, clustering and service usage describe observable behavior. Do not promote them to an intent claim such as “deliberate laundering” without independent communications, case records or other evidence of purpose; state the inference and its alternatives explicitly.
+
+**Address-format quick decode (syntax hint only, not validation):** prefix/length recognition does not verify Base58Check, Bech32/Bech32m or a network-specific address checksum. Use a chain-aware validator and, for spendability, an explorer/node; a correctly shaped string can still be invalid.
 
 | Prefix/format | Asset | Note |
 |---|---|---|
@@ -144,7 +146,7 @@ Bank-transfer OSINT when no crypto is involved:
 - Corporate: RUES (registro único empresarial), Cámara de Comercio, DIAN (tax authority)
 - Identity: Registraduría Nacional (civil registry), Procuraduría, Contraloría
 - Government: datos.gov.co, CongresoyLey, RAMB (registro mercantil)
-- Media: El Tiempo archives, Portafolio archives, Semana, RCN/Caracol archives
+- Media: `El Tiempo` archives, Portafolio archives, Semana, RCN/Caracol archives <!-- language-fixture -->
 - Social: LinkedIn Colombia dorks (`site:co.linkedin.com`), Facebook groups, Instagram
 - Directories: Pagesblancas, Páginas Amarillas
 - Language: Spanish search queries; common name collisions require extra verification (see Section 18.6)
@@ -184,13 +186,12 @@ Bank-transfer OSINT when no crypto is involved:
 - Identity: Tribunal Electoral (cedula lookup), Registro Civil
 - Government: datosabiertos.gob.pa, MINSALUD, SAT (tax authority), CNP (contratación pública)
 - Directories: Dato Capital (datocapital.com.pa), Panadata (panadata.net), Cybo Panama, Kompass Panama
-- Media: La Prensa, TVN, Telemetro, La Estrella
+- Media: `La Prensa`, TVN, Telemetro, `La Estrella` <!-- language-fixture -->
 - Social: LinkedIn Panama dorks (`site:pa.linkedin.com`), Facebook groups, Instagram
 - Language: Spanish; common name collisions require extra verification (see Section 18.6)
 
 **Spain (EU):**
-- Corporate: INE (Instituto Nacional de Estadística), BOE (Boletín Oficial del Estado), Registro Civil
-- Professional: Índice de Economistas, Colegios Profesionales (engineers, lawyers, doctors, architects)
+- Corporate: INE (National Statistics Institute), BOE (Official State Gazette), Registro Civil- Professional: Índice de Economistas, Colegios Profesionales (engineers, lawyers, doctors, architects)
 - Identity: Páginas Blancas, Listín Telefónico
 - Government: datos.gob.es, BOE search, AEAT (tax authority)
 - Social: LinkedIn Spain dorks, X/Twitter, Instagram
@@ -365,7 +366,7 @@ Stealer families have distinguishable log structures — identify the family bef
 | RedLine | `Logins`, `Autofill`, `Cookies` trio, system-info block |
 | Lumma | `.txt` exports grouped by browser, C2-tagged filenames |
 
-**Actor's-own-machine angle:** stealer logs frequently contain credentials of the CRIMINAL's own machine (they get stolen too) — a leak-set may include the operator's accounts, not just victims'. Distinguish victim vs operator artifacts before reporting "X's credentials leaked" (§57.4 fabricated-claim gate applies). Never open stealer binaries; analyze exported text logs only.
+**Actor's-own-machine angle:** stealer logs frequently contain credentials of the CRIMINAL's own machine (they get stolen too) — a leak-set may include the operator's accounts, not just victims'. Distinguish victim vs operator artifacts before reporting "X's credentials leaked" (the §57.4 fabricated-claim gate in `references/investigation-protocols.md` applies). Never open stealer binaries; analyze exported text logs only.
 
 ### Tor Hidden Services
 - .onion service discovery: Ahmia, DuckDuckGo .onion, The Hidden Wiki, Torch
@@ -384,7 +385,7 @@ Stealer families have distinguishable log structures — identify the family bef
 - Cross-reference with clearnet data for attribution
 - Monitor for mentions of target organization
 
-**Keyword-variant watchlist (obfuscation-proof monitoring):** monitor all three common written forms of the target — `company.com`, `@company.com`, `company[dot]com` — plus internal codenames/product names. Search public GitHub/Gist dorks (§7) and authorized stealer-log vendors for clearnet corroboration.
+**Keyword-variant watchlist (obfuscation-proof monitoring):** monitor all three common written forms of the target — `company.com`, `@company.com`, `company[dot]com` — plus internal codenames/product names. Search public GitHub/Gist dorks (§7 in `references/recon-pipeline.md`) and authorized stealer-log vendors for clearnet corroboration.
 
 **Leak-claim verification gate:** ransomware groups and forum posters fabricate breach claims for extortion or reputation. A claim is a LEAD until verified: does the claimed data match known reality (employee counts, client names, schema plausibility)? Do sample records check out against independent verification? Claim frequency in a group's feed is marketing pressure, not evidence. Severity-triage verified leaks: P1 named executives/credentials live now, P2 corporate data, P3 stale/low-value. Timestamped evidence first — dark-web content vanishes; archive before analysis.
 

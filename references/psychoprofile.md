@@ -1,11 +1,21 @@
 # Psychoprofile Construction Reference
 
-> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
+> **Part of:** OSINT Skill v2.7.0 by Jaime Restrepo — DragonJAR
 > **Canonical location:** `references/psychoprofile.md`
 
 Personality inference from public digital behavior. Use after SOCMINT collection has produced raw content (§18.15 in `references/people-investigation.md`): posts, transcripts, comments, timestamps, interaction patterns.
 
-**Ethics gate (applies before any profiling):** psychoprofiling is inference, never diagnosis. Output is "behavioral pattern consistent with…", never "the subject IS…". Medicalized language (narcissist, sociopath, on-the-spectrum) is prohibited — it fabricates clinical authority from social-media reading. If the subject is a private individual, apply §47 proportionality: is a psychoprofile necessary for the stated investigation purpose?
+**Binary ethics gate (before collecting or inferring any psychological dimension):** answer every item with recorded evidence. A failed or unknown item stops profiling; use ordinary factual reporting or `N/A` instead.
+
+| Gate | Required answer |
+|---|---|
+| Necessity | A specific decision cannot be made from the collected facts without profiling. |
+| Proportionality | The expected value outweighs privacy, error, and misuse risk. |
+| Purpose | The stated lawful purpose and output use are documented. |
+| Subject public/private | Public figures or public professional conduct are assessed only in that context; private individuals require heightened necessity and minimization. |
+| Alternatives | Less intrusive sources/analyses were considered and are insufficient. |
+
+Psychoprofiling is inference, never diagnosis. Output is "behavioral pattern consistent with…", never "the subject IS…". Medicalized language (narcissist, sociopath, on-the-spectrum) is prohibited. Do not infer personality from identity, appearance, protected traits, or a single post. If the binary gate is not passed, record `N/A — profiling gate not met`; a vulnerability report does not require a psychoprofile.
 
 ---
 
@@ -98,9 +108,11 @@ Compute before interpreting; numbers keep the profile honest:
 | Hedge-word frequency | "maybe", "I think", "sort of", "kind of" per 100 words | Assertiveness/uncertainty tolerance |
 | First-person pronoun rate | I/my/me per 100 words | Self-focus (compare against platform baseline) |
 | Exclamation/question ratio | `!` vs `?` counts | Broadcast vs engage orientation |
-| Typo/pattern stability | consistent misspellings | Register authenticity; sudden shift = ghostwriter or account handover |
+| Typo/pattern stability | consistent misspellings | Register/account-control hypothesis; sudden shift may also reflect editing, keyboard, language, or platform — never proof of a ghostwriter |
 
 **Platform baselines are mandatory:** a LinkedIn post and a Discord message from the same person differ by register, not personality. Compare the subject only against their own baseline per platform.
+
+**Normalization and interpretation limits:** normalize metrics per platform (per 100 words, per sentence, timezone-adjusted cadence) and record sample count, date range, language, and content type. These stylometry metrics are weak, non-unique signals; they can suggest review targets but cannot identify an author, establish intent, or support an identity merge by themselves. No AI detector or percentage score is authoritative: detector outputs are tool-specific hypotheses with false positives/negatives and must be independently verified before any claim. Do not report AI-authorship percentages.
 
 ---
 
@@ -118,13 +130,15 @@ Deduce values from actions, never from self-description:
 
 ## Confidence Levels (per dimension and overall)
 
-| Level | Requirement |
-|---|---|
-| High | 10+ data points across ≥3 independent sources, markers consistent over ≥30 days |
-| Medium | 5–9 data points, ≥2 sources, mostly consistent |
-| Low/Tentative | <5 data points or single source — label explicitly, do not feed conclusions |
+Use the canonical fact-confidence labels in `SKILL.md` §2.1/§2.3 and record the behavioral-inference strength separately:
 
-Contradictory markers within a dimension: report the contradiction (§42), do not average it away. A subject who is extraverted at work and introverted online is a finding, not noise.
+| Fact confidence | Canonical evidence requirement | Additional inference limit |
+|---|---|---|
+| TENTATIVE | Canonical threshold | Fewer than 5 observations, unverified content, or unresolved contradiction; do not feed strong conclusions |
+| FIRM | Canonical threshold | Consistent markers across the observation window |
+| CONFIRMED | Canonical threshold and tier mix | Consistent markers over ≥30 days with no unresolved contradiction |
+
+These labels describe evidence strength, not clinical validity. The overall inference cannot exceed the weakest material dimension. Count observations within one platform/publisher as one source group; 10 posts are not 10 independent sources. Contradictory markers within a dimension: report the contradiction (§42), do not average it away. Different behavior across contexts is a finding, not noise.
 
 ---
 
@@ -132,8 +146,10 @@ Contradictory markers within a dimension: report the contradiction (§42), do no
 
 ```text
 PSYCHOPROFILE [subject id] — [date range of data]
-Confidence: [overall level, weakest-dimension rule]
-E/I: [lean] (confidence: [level]; markers: [top 3 observables with sources])
+Gate: [passed with evidence / N/A — not met; no inference produced]
+Fact confidence: [TENTATIVE | FIRM | CONFIRMED per canonical contract; not a diagnosis]
+Inference strength: [TENTATIVE | FIRM | CONFIRMED; weakest-dimension rule; not a diagnosis]
+E/I: [lean] (fact confidence: [level]; inference strength: [level]; markers: [top 3 observables with sources])
 S/N: [lean] (...)
 T/F: [lean] (...)
 J/P: [lean] (...)
@@ -143,4 +159,4 @@ Contradictions: [stated vs revealed mismatches]
 NOT included: [dimensions with insufficient data — say so]
 ```
 
-**Integration:** feeds the Dossier Depth Score psychoprofile dimension (§57.3 in `references/investigation-protocols.md`, weight 0.15).
+**Integration:** feeds the Dossier Depth Score psychoprofile dimension (§57.3 in `references/investigation-protocols.md`, weight 0.15) only when the binary gate passes. Otherwise mark the dimension `N/A`; it is re-normalized out and carries no penalty. Vulnerability reports and other non-profiling deliverables mark it `N/A`.

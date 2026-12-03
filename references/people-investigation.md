@@ -3,11 +3,11 @@
 ## 18. People and Social Media Investigation
 
 ### Username Enumeration
-Tools: WhatsMyName (v2 — 640+ sites at whatsmyname.pro), Sherlock, Maigret, NameCheckup, Naminter (async, 730+ sites), social-analyzer (1000+ platforms, per-hit 0–100 confidence `rate`, `--filter good/maybe`, `--mode slow` for final confirmation passes).
+Tools: WhatsMyName (v2 — 640+ sites at whatsmyname.pro), Sherlock, Maigret, NameCheckup, social-analyzer (1000+ platforms, per-hit 0–100 heuristic `rate`, `--filter good/maybe`, `--mode slow` for final confirmation passes).
 
 **Cross-tool independence caveat:** a hit in three different tools is often ONE WhatsMyName rule firing three times, not three independent confirmations — the underlying check is the same HTTP probe. Treat N tools agreeing as ONE source; require platform-native confirmation (profile renders, distinct content) for each claimed account (§56.6 independence test).
 
-**Distinctiveness-graded confidence:** a rare handle (`vex_morrowgate`) approaching machine-unique is a strong selector; `john123` proves nothing. Scale linkage confidence by handle entropy before counting a cross-platform match as evidence (§18.15.2 matrix).
+**Distinctiveness-graded review priority:** a rare handle (`vex_morrowgate`) is a more useful selector than `john123`, but handle entropy does not assign identity confidence. Count it only as a weak signal unless directly bound to the subject and apply the canonical §33 gate.
 
 **Tool-selection logic:** prefer Maigret over Sherlock for evidence work — Maigret returns *fields* (display name, numeric ID, creation date) not booleans, which feeds §18.15.4 lifecycle analysis directly. Generate variants from the subject's own naming habit (observed separator, capitalization, leet substitutions), not only the given string.
 
@@ -79,7 +79,7 @@ When multiple search results share the same name, estimate the probability they 
 | Education mismatch | +10 | Different university, degree field, or graduation year |
 | Social circle non-overlap | +15 | No shared connections, colleagues, or affiliations |
 
-**Interpretation:** Score 0-15 = likely same person; 16-40 = ambiguous (require verification); 41+ = likely different person. When score is ambiguous, apply the "Rule of 3 for Person Attribution" from Section 2: require 3 independent weak signals or 1 strong + 1 weak before asserting linkage.
+**Interpretation:** This is a triage score, not a probability or identity verdict. Score 0-15 = review linkage first; 16-40 = ambiguous, review evidence; 41+ = review separation first. Any linkage still requires the canonical identity gate (3 independent weak signals OR 1 directly observed strong + 1 independent weak, with no unresolved contradiction); DIFFERENT requires explicit separating evidence.
 
 ### 18.7 Systematic Web Search for Persons
 Multi-query strategy to maximize coverage and minimize false positives:
@@ -117,15 +117,15 @@ When a target's email is unknown, derive candidate addresses and verify:
 4. **Domain-specific patterns** (for companies with known email format):
    - Use Hunter.io (Tier 2) to discover the corporate email pattern
    - Apply the pattern to derive the target's email
-5. **Confidence**: Email confirmed in breach data = FIRM; email pattern inferred from company = TENTATIVE; email verified on 2+ platforms = FIRM; 3+ independent platform/breach confirmations = CONFIRMED
+5. **Confidence**: Breach presence proves an email appeared in that corpus, not who controlled it; grade that fact TENTATIVE unless provenance/independence supports more. Pattern-inferred email = TENTATIVE. A fact reaches FIRM with 2 independent sources OR 1 directly observed primary with verified provenance; CONFIRMED only under §2.3. Identity linkage requires the separate §33 gate.
 
 ### 18.9 Phone Number Investigation Enhanced
 Beyond basic carrier identification (Section 17):
 
 - **International format handling**: Normalize to E.164 format before any lookup (+CC NDC SN)
-- **VoIP detection**: Identify Google Voice, Skype, TextNow, other VoIP numbers (indicate lower confidence for identity linkage)
+- **VoIP detection**: Identify Google Voice, Skype, TextNow, other VoIP numbers as service context. Assess identity linkage only through the binding and provenance requirements in §33; VoIP service type alone never lowers identity confidence.
 - **Area code mapping**: Cross-reference with target's known geographic locations; mismatch raises collision score
-- **Carrier identification**: FreeCarrierLookup, NumlookupAPI (from Section 17); carrier country must match claimed nationality
+- **Carrier identification**: FreeCarrierLookup and the canonical carrier sources in `references/email-phone.md` §17; verify current carrier data and do not equate carrier country with nationality.
 - **Social media linkage via phone**: Many platforms allow account discovery by phone number (WhatsApp, Telegram, TrueCaller, Facebook). Use responsibly in investigative mode only.
 - **Number portability check**: A number's area code may not reflect current location if ported; always verify with carrier data
 - **Reverse lookup**: TrueCaller, ThatsThem, SpyDialer, Infobel — cross-reference 2+ sources before asserting ownership
@@ -159,7 +159,7 @@ Systematic approach to verify claims made on resumes, profiles, or applications:
    - Timeline consistency: person should have plausible geographic progression
    - Check property records and business registries for address matches
 
-5. **Confidence scoring for verified claims**: Each verified item follows Section 2 confidence levels. Single-source = TENTATIVE at best. Two independent sources = FIRM. Three+ = CONFIRMED.
+5. **Confidence scoring for verified claims**: Apply the canonical rubric in §2.1/§2.3: single source/unverified/T5–T6 alone = TENTATIVE; 2 independent sources OR 1 directly observed primary with verified provenance = FIRM; CONFIRMED only with 3+ independent corroborations meeting §2.3 quality.
 
 ---
 
@@ -167,19 +167,19 @@ Systematic approach to verify claims made on resumes, profiles, or applications:
 
 ### 33.0 Pivot-Priority Ladder (identity linkage, highest signal first)
 
-> **Confidence upgrade discipline (canonical reference: SKILL.md §2.1 + §2.3):** single source = TENTATIVE; two independent sources, OR 1 directly observed primary with verified provenance, = FIRM; three+ independent corroborations (with tier-quality rules in §2.3) = CONFIRMED. Any T5/T6-only claim stays TENTATIVE — see §33.2 downgrade rules.
+> **Canonical contract:** apply `SKILL.md` §2.1/§2.3 without local threshold changes. Fact confidence, identity linkage, and freshness are independent. This section adds the identity gate and the provenance checks needed to apply that contract.
 
 When an identity pivot could go many ways, spend budget in this order:
 
 1. **Numeric platform ID** (survives renames)
-2. **Email in breach + registration records** (two-source confirmation)
+2. **Email in breach + registration records** (candidate evidence; shared/recycled risk)
 3. **Phone with MNP-aware carrier inference** (§17)
-4. **Unique username across platforms** (machine-unique selector)
-5. **Distinctive username variant** (leet/separator habit)
-6. **Display name + profile-photo hash** (visual continuity)
-7. **Post-content fingerprint** (unique phrases, quotations, named entities)
-8. **Temporal co-occurrence** (posts from the same city at the same time)
-9. **Writing-style match** (stylometry — weak alone, strong with 3+ others)
+4. **Username repeated across platforms** (weak until directly bound)
+5. **Distinctive username variant** (leet/separator habit; weak)
+6. **Display name + profile-photo hash** (visual continuity; photo reuse possible)
+7. **Post-content fingerprint** (unique phrases, quotations, named entities; cross-posting possible)
+8. **Temporal co-occurrence** (posts from the same city at the same time; weak)
+9. **Writing-style match** (stylometry — weak, non-unique signal)
 10. **Generic username** (`john123` class — never sufficient alone)
 
 **FP clustering traps (6):** kit-level similarity ≠ operator-level similarity (same phishing kit ≠ same phisher); shared hosting = shared tenant, not shared owner; recycled forum handles pass between operators; screenshot-watermark tools strip differently; automated translation inserts consistent style artifacts; paid "dossier" services resell the same stale profile to many buyers.
@@ -203,10 +203,11 @@ Common indicators that a result may be a false positive:
 ### 33.2 Verification Checklist (5-Step Process)
 Apply this systematic checklist to every person-linked data point before reporting it as FIRM or CONFIRMED:
 
-**Step 1: Cross-Reference Minimum 3 Independent Sources**
-- Source independence: two pages from the same website = 1 source; same database scraped by different tools = 1 source
-- Ideal: 1 social profile + 1 professional directory + 1 independent third-party record
-- If only 1-2 sources available, cap confidence at TENTATIVE
+**Step 1: Apply the Canonical Confidence Contract**
+- Apply `SKILL.md` §2.1/§2.3 exactly; do not introduce local source-count thresholds.
+- Record `source_id` and `independence_group` for every source (§50). Two pages from the same website, or the same publisher/base database through different tools, count as one source.
+- Verify provenance before treating a source as independent corroboration; a higher URL count cannot bypass the T5/T6 ceiling.
+- Record identity linkage and freshness separately from fact confidence.
 
 **Step 2: Verify Temporal Consistency**
 - Dates must form a logical timeline: education → employment → career progression
@@ -223,37 +224,39 @@ Apply this systematic checklist to every person-linked data point before reporti
 - Known associates should appear in the same context on 2+ platforms
 - If a person claims to work at Company X, at least one other Company X employee should reference them
 
-**Step 5: Apply "Rule of 3 for Person Attribution"**
-- Require **3 independent weak signals** OR **1 strong + 1 weak** signal before asserting person linkage
-- Strong signals: photo match, email confirmed on platform, government ID-linked record
-- Weak signals: name match, same employer, same city, similar username
-- See Section 2 (Confidence Levels) for the full rubric
+**Step 5: Apply the Canonical Identity Gate**
+- Require **3 independent weak signals** OR **1 strong signal directly observed + 1 independent weak signal**, with no unresolved contradiction.
+- Strong candidates require direct observation and provenance: a platform-bound identifier or government-ID-linked record. A photo/email/phone match is not inherently strong: recycled photos, shared contact details, breach reuse, and number reassignment must be ruled out.
+- Weak signals include name, employer, city, and similar username; shared email/photo/phone does not establish identity without binding to the subject.
+- A source never confirms by repetition, and the identity gate does not itself upgrade the confidence of an underlying fact. See §2.1/§2.3.
 
 ### 33.3 Confidence Downgrade Rules
 Specific rules for when to reduce confidence of an assertion:
 
 | Trigger | Downgrade Action |
 |---|---|
-| Only 1 source supports the claim | CONFIRMED → FIRM, FIRM → TENTATIVE |
-| Source is >2 years old with no recent corroboration | CONFIRMED → FIRM |
+| Only 1 source supports the claim | Apply `SKILL.md` §2.1: cap at TENTATIVE unless the claim is directly observed in a primary source with verified provenance; record `source_id`/`independence_group` |
+| Source is >2 years old with no recent corroboration | Flag freshness (§45); do not downgrade a durable fact solely for age |
 | Geographic data contradicts other verified facts | Any → TENTATIVE (flag for manual review) |
-| New information contradicts previously confirmed data | CONFIRMED → FIRM; log the contradiction |
-| Target's social media was deleted/became private | CONFIRMED → FIRM (if no cached verification) |
+| New information contradicts previously confirmed data | Mark contradiction UNRESOLVED (§42); do not force a winner |
+| Target's social media was deleted/became private | Flag currentness; retain historical confidence if provenance remains verifiable |
 | Multiple people with same name found and not disambiguated | Any → TENTATIVE until collision resolved |
-| Source URL returns 404 or significantly changed content | CONFIRMED → FIRM (if not re-verifiable) |
+| Source URL returns 404 or significantly changed content | Re-verify via archive/primary; flag verification status and freshness separately |
 
 **Always annotate the downgrade reason** in the finding's evidence section.
 
 ### 33.4 Name Collision Detection
 When search results return multiple people with the same name, systematically detect collisions:
 
-1. **Check birth year**: If known, eliminate results with >3 year difference
-2. **Check location**: Eliminate results from regions with no plausible connection
-3. **Check profession**: Eliminate results in completely different fields (medical vs engineering)
-4. **Check education**: Different university + different degree = likely different person
-5. **Check associates**: No shared connections across social platforms = likely different person
-6. **Check digital footprint size**: A prominent person has a large footprint; a private person has a small one
-7. **Use Section 18.6 scoring**: Apply the name collision scoring algorithm systematically
+1. **Check birth year**: Flag a known mismatch; record provenance and date before treating it as separating evidence.
+2. **Check location**: Flag incompatible dated locations; consider relocation, travel, or stale records.
+3. **Check profession**: Record non-overlapping careers; a career change is possible and not conclusive alone.
+4. **Check education**: Record mismatches as weak evidence; absence of overlap is not proof of difference.
+5. **Check associates**: Missing connections are not proof of separation; platforms and circles differ.
+6. **Check digital footprint size**: Treat footprint size as a weak, context-dependent signal only.
+7. **Use Section 18.6 scoring**: Use the score for triage, never as an automatic identity decision.
+
+Mark `DIFFERENT` only with explicit separating evidence (e.g., directly observed incompatible birth records or a verified identifier bound to another person), and retain the rationale and sources.
 
 ### 33.5 Data Staleness Indicators
 Detect when information may be outdated:
@@ -268,7 +271,7 @@ Detect when information may be outdated:
 | Cached-only results | Results only exist in web archives, not live pages | High |
 | No recent activity | Last social media post >2 years ago, no recent mentions | Low-Medium |
 
-**Handling stale data**: Always note the last-known-valid date. If data is stale, downgrade confidence and attempt to verify with current sources.
+**Handling stale data**: Always note the last-known-valid date and whether the claim is durable or dynamic. Flag currentness separately; do not downgrade a durable fact solely because it is old. Re-verify dynamic claims before presenting them as current.
 
 ### 33.6 Verification Workflow for Person Investigation
 Step-by-step process for each data point discovered during person investigation:
@@ -278,14 +281,15 @@ FOR EACH data point (name, email, phone, employer, location, etc.):
 
 1. RECORD: Source URL, timestamp, raw content (hash it)
 2. CLASSIFY: Is this a strong signal or weak signal?
-3. CROSS-REF: Find 2+ independent sources that confirm
+3. CROSS-REF: Apply the canonical confidence contract in §2.1/§2.3.
 4. TIMELINE-CHECK: Does this data fit the known chronological timeline?
 5. GEO-CHECK: Does this data fit known geographic context?
 6. RELATION-CHECK: Does this data align with known associations?
 7. COLLISION-CHECK: Could this be about a different person with same name?
 8. STALENESS-CHECK: Is this source current and accessible?
-9. CONFIDENCE: Assign TENTATIVE / FIRM / CONFIRMED
-10. DOCUMENT: Record all checks in finding evidence
+9. IDENTITY GATE: Require 3 independent weak signals or 1 observed strong + 1 weak, with no unresolved contradiction
+10. CONFIDENCE: Assign TENTATIVE / FIRM / CONFIRMED independently of identity and freshness
+11. DOCUMENT: Record all checks in finding evidence
 ```
 
 **Output**: Each finding includes verification status, confidence level, and a link to each corroborating source.
@@ -327,10 +331,10 @@ Handle name variations methodically to maximize search coverage:
 
 **Colombia** (see `references/crypto-threat-darkweb.md` §22.3 for government, corporate, and general directories):
 - CvLAC: `https://scienti.minciencias.gov.co` — academic publications, researcher profiles, institutional affiliations (person-investigation-specific)
-- LinkedIn Colombia dorks: `site:co.linkedin.com "FirstName LastName"` — country-specific LinkedIn search
+- LinkedIn Colombia discovery: `site:linkedin.com "FirstName LastName" "Colombia"` — country filters on the canonical domain
 
 **Mexico** (see `references/crypto-threat-darkweb.md` §22.3 for government, corporate, and general directories):
-- LinkedIn Mexico dorks: `site:mx.linkedin.com "FirstName LastName"` — country-specific LinkedIn search
+- LinkedIn Mexico discovery: `site:linkedin.com "FirstName LastName" "Mexico"` — country filters on the canonical domain
 
 **Argentina** (see `references/crypto-threat-darkweb.md` §22.3 for government, corporate, and general directories):
 - LinkedIn Argentina dorks: `site:ar.linkedin.com "FirstName LastName"` — country-specific LinkedIn search
@@ -456,21 +460,21 @@ When investigating persons in Latin American countries, name collisions are extr
 
 3. **Temporal Circle**: Do dates form a logical progression?
    - University 2015-2020 → Job at Company 2020-2023 → Current role 2023-present = CONSISTENT
-   - Graduated 2020 → Employed since 2015 = IMPOSSIBLE → different person
+   - Graduated 2020 → Employed since 2015 = UNUSUAL SEQUENCE; verify whether employment predates the degree, the dates are misreported, or the records concern different people.
 
 **Full Legal Name Discovery:**
 Latin American business registries (Registro Público, Junta Comercial, Superintendencia) often store full legal names including ALL middle names that are abbreviated or omitted on social media:
 - Registry: "FirstName MiddleName LastName" (full legal name)
 - LinkedIn: "FirstName LastName" (middle name omitted)
 - This is EXPECTED behavior, NOT a collision indicator
-- Apply Entity Resolution Graph (Section 34.19) to confirm linkage
+- Apply Entity Resolution Graph (Section 34.19) to evaluate linkage under the canonical identity gate
 
 **Registry Name Disambiguation Protocol:**
 When a registry reveals a longer legal name than the social media name:
 1. Check if profession, city, and date-of-birth range are compatible
-2. Search social media for the FULL legal name — if found, CONFIRMED same person
-3. If not found on social media under full name, use ERG (Section 34.19) with evidence_score >= 30 (FIRM)
-4. In the report (rendered in the user's language), note: "Full legal name per registry: [full name]. Social media uses the shortened version: [short name]. Confidence: [level]"
+2. Search social media for the FULL legal name; a name match alone does not confirm the same person
+3. Apply ERG (Section 34.19) only to prioritize review, then require the canonical identity gate: 3 independent weak signals OR 1 directly observed strong + 1 independent weak, with no unresolved contradiction
+4. In the report (rendered in the user's language), note: "Full legal name per registry: [full name]. Social media uses the shortened version: [short name]. Identity: [gate passed/unresolved]; fact confidence: [level]"
 
 ### 34.9 Location & Geographic Tracking
 Aggregate location data from multiple sources:
@@ -495,7 +499,7 @@ Turn gamertags and gaming profiles into intelligence:
 - **Steam**: profile activity, game library, friends list, trade history, linked accounts; investigation guide via Saad Sarraj method
 - **PlayStation/Xbox**: profile discovery, linked accounts, activity history; Digital Footprint Check investigation techniques
 - **Roblox**: platform artifacts, chat logs, session data, account linking (MDPI academic research)
-- **IACPCyberCenter**: training resource for uncovering subject identification and digital footprint tracing on gaming platforms
+- **Gaming-platform resources** (platform-native artifacts only): use the Steam, PlayStation/Xbox, Roblox, and Discord artifacts listed above; no unverified training portal is listed as a canonical resource.
 - **Discord gaming links**: gaming profiles frequently link to Discord servers — cross-reference gamertag with Discord presence
 
 ### 34.12 E-Commerce & Review OSINT
@@ -579,13 +583,13 @@ When multiple profiles, accounts, or records are found during a person investiga
 
 - Provenance lives on the EDGE: every edge carries source + timestamp + Admiralty grade + confidence — the claim is the relationship, not the node.
 - Temporal validity on every edge: two directors five years apart are NOT connected during each other's tenure; an untimed graph silently asserts they are. Date-stamp edges; expired edges move to an `inactive` set (kept for history, excluded from inference).
-- **Confirmed-only view test:** if your conclusion collapses when dotted edges are hidden, it was an artefact of your weakest links — report the confirmed-only conclusion.
-- Degree vs betweenness: the frontman/figurehead sits at high degree; the real principal at moderate degree + HIGH betweenness (the bridge). A betweenness centrality pass on the confirmed-only graph is often the fastest principal-hunt.
+- **Gate-passed-only view test:** if a conclusion collapses without unresolved links, it rests on weak evidence — report the gate-supported conclusion and label the rest unresolved.
+- Degree vs betweenness: the frontman/figurehead sits at high degree; a principal may sit at moderate degree + HIGH betweenness (the bridge). On the gate-supported graph, betweenness is a review heuristic, not proof of control.
 - Person ≠ account: model `Person —operates→ Account` explicitly; merging them makes de-anonymization claims unfalsifiable.
 
 #### Construction Process
 
-> **Important — Score direction note:** The ERG similarity score (this section) operates in the **opposite direction** from the §18.6 Name Collision Scoring algorithm. In §18.6, a *higher* score means *more likely different person* (collision score). In the ERG, a *higher* score means *more likely same person* (similarity score). When using both, convert appropriately: ERG score 60+ = same person ≈ §18.6 score <16.
+> **Important — Score direction note:** The §18.6 collision score and this ERG score are both triage heuristics, not confidence levels or identity decisions. A higher collision score suggests reviewing separation; a higher ERG score suggests reviewing linkage. Neither maps mechanically to the other or to TENTATIVE/FIRM/CONFIRMED.
 
 **Step 1: Node Creation**
 Create a node for each distinct profile/record found:
@@ -614,56 +618,57 @@ For each pair of nodes, check for linking evidence:
 
 | Evidence Type | Strength | Examples |
 |---|---|---|
-| **STRONG: Same unique identifier** | CONFIRMING | Same email, same phone, same photo hash, same ORCID, same government ID |
-| **STRONG: Mutual exclusive data** | CONFIRMING | Same rare name + same niche expertise + same small city |
-| **MEDIUM: Corroborating identifiers** | SUPPORTING | Same first+last name, same city, same industry, similar username |
-| **MEDIUM: Temporal correlation** | SUPPORTING | Account creation dates consistent with biographical timeline |
-| **WEAK: Single matching attribute** | INSUFFICIENT | Same first name only, same city only, same employer only |
-| **CONFLICT: Contradictory data** | SEPARATING | Different birth years, different countries, impossible timeline |
+| **Candidate strong identifier** | GATE REVIEW | Same ORCID/government ID, or email/phone/photo hash directly bound to the subject; shared/recycled values are not sufficient |
+| **Mutually supporting context** | SUPPORTING | Same rare name + same niche expertise + same small city; still weak signals |
+| **Corroborating identifiers** | WEAK | Same first+last name, same city, same industry, similar username |
+| **Temporal correlation** | WEAK | Account creation dates consistent with biographical timeline |
+| **Single matching attribute** | WEAK | Same first name only, same city only, same employer only |
+| **CONFLICT: Contradictory data** | REVIEW | Different birth years, different countries, incompatible dated timeline |
 
 **Step 3: Graph Resolution Algorithm**
+
+The score is a review-priority heuristic only. It never confirms identity, never merges nodes, and never assigns DIFFERENT on its own.
 
 ```
 FOR EACH pair of nodes (A, B):
   evidence_score = 0
 
-  // Strong evidence (each +40)
+  // Identifier similarities are candidate evidence, not automatic strong signals.
+  // Shared/recycled email, photo, or phone must be checked for binding and reuse.
   IF A.email == B.email: evidence_score += 40
   IF A.phone == B.phone: evidence_score += 40
   IF A.photo_hash == B.photo_hash: evidence_score += 40
   IF A.username == B.username (on different platforms): evidence_score += 30
 
-  // Medium evidence (each +20)
+  // Context similarities are weak unless independently bound to the subject.
   IF A.name == B.name: evidence_score += 20
   IF A.city == B.city: evidence_score += 15
   IF A.employer == B.employer: evidence_score += 20
   IF A.university == B.university: evidence_score += 15
   IF A.industry == B.industry: evidence_score += 10
-
-  // Weak evidence (each +5)
   IF A.age_range overlaps B.age_range: evidence_score += 5
 
-  // Conflict detection (each -50, requires BOTH profiles to have known data)
-  IF A.birth_year conflicts B.birth_year (>5yr diff) AND both known: evidence_score -= 50
-  IF A.location_conflicts B.location (impossible overlap) AND both known: evidence_score -= 50
-  IF A.gender != B.gender AND both known AND neither is "unknown": evidence_score -= 50
+  // Contradictions lower review priority but do not prove separation.
+  IF A.birth_year conflicts B.birth_year AND both known: evidence_score -= 50
+  IF dated locations are incompatible AND both known: evidence_score -= 50
+  IF known gender data conflicts: evidence_score -= 50
 
-  // Resolution
-  IF evidence_score >= 60: SAME_PERSON (CONFIRMED)
-  IF evidence_score >= 30: LIKELY_SAME (FIRM) — requires manual review
-  IF evidence_score >= 10: POSSIBLE_SAME (TENTATIVE) — insufficient, keep separate
-  IF evidence_score < 10: DIFFERENT_PERSON — high confidence separation
-  IF 2+ conflicts triggered: DIFFERENT_PERSON regardless of positive score (single uncertain conflict does NOT override strong positive evidence)
+  // Queue manual evidence review; do not emit an identity verdict here.
+  IF evidence_score >= 60: REVIEW_FIRST
+  ELSE IF evidence_score >= 30: REVIEW
+  ELSE IF evidence_score >= 10: LOW_PRIORITY
+  ELSE: KEEP_SEPARATE_PENDING_EVIDENCE
 ```
+
+**Mandatory identity gate:** before any merge, verify 3 independent weak signals OR 1 strong signal directly observed + 1 independent weak signal, with no unresolved contradiction. A directly observed strong signal must bind a stable identifier to the subject; a shared email, photo, phone, username, name, employer, or city is not sufficient by itself. Record `source_id` and `independence_group` for every signal. DIFFERENT requires explicit separating evidence, not a low score.
 
 **Step 4: Confidence Assignment**
 
-| Resolution | Confidence | Required For |
+| Resolution | Confidence rule | Required For |
 |---|---|---|
-| SAME_PERSON (>=60 score) | CONFIRMED | Can merge data from both nodes |
-| LIKELY_SAME (30-59 score) | FIRM | Report as probable same person, flag for manual verification |
-| POSSIBLE_SAME (10-29 score) | TENTATIVE | Report as "possible match, unverified" — do NOT merge data |
-| DIFFERENT_PERSON (<10 or conflict) | CONFIRMED SEPARATE | Explicitly discard as false positive |
+| Identity gate passed | Identity resolved; facts retain their own confidence | May merge only the evidence that passed the gate |
+| Identity gate not passed | Identity unresolved/TENTATIVE | Keep nodes separate; score is review priority only |
+| Explicit separating evidence | Separate, with cited rationale | Discard the candidate match; do not generalize from absence |
 
 **Step 5: Output Format**
 
@@ -671,23 +676,24 @@ FOR EACH pair of nodes (A, B):
 ENTITY RESOLUTION REPORT:
   Nodes analyzed: [count]
   Resolved clusters:
-    Cluster 1 (SAME_PERSON, CONFIRMED):
+    Cluster 1 (IDENTITY GATE PASSED):
       - P1 (LinkedIn) <---> P2 (GitHub) <---> P3 (Scholar)
-      Linking evidence: same email, same name, same institution
-    Cluster 2 (POSSIBLE_SAME, TENTATIVE):
+      Gate evidence: [1 directly observed bound strong identifier + 1 independent weak signal]
+      Fact confidence: [graded separately per source]
+    Cluster 2 (IDENTITY UNRESOLVED):
       - P4 (Twitter) <?> P5 (Facebook)
-      Linking evidence: same name, same city — insufficient for merge
-    Discarded (DIFFERENT_PERSON):
-      - P6 (Instagram): different age, different country
+      Evidence: same name, same city — insufficient for merge
+    Discarded (DIFFERENT — explicit separating evidence):
+      - P6 (Instagram): [verified incompatible identifier + source]
 ```
 
 ### ERG Anti-Hallucination Rules
 
-1. **NEVER merge nodes without evidence.** Even if two profiles share a name, do NOT combine their data unless the ERG score meets the threshold.
+1. **NEVER merge nodes without evidence.** A score threshold is not evidence. Merge only after the canonical identity gate passes: 3 independent weak signals OR 1 strong signal directly observed + 1 independent weak signal, with no unresolved contradiction.
 2. **Photo matching is NOT face recognition.** If the agent cannot perform actual face comparison (no VLM/image_analysis tool), photo similarity cannot be used as STRONG evidence. Report "photo comparison: requires manual verification."
-3. **Username matching has false positive risk.** Same username on different platforms is SUPPORTING evidence (not CONFIRMING) — many people share usernames without being the same person.
-4. **Email is the strongest digital identifier.** A verified email on two different platforms is the strongest digital linking evidence available without biometrics.
-5. **Report resolution confidence separately from finding confidence.** "These two profiles are CONFIRMED the same person" (entity resolution confidence) is independent from "this person works at Company X" (finding confidence).
+3. **Username matching has false positive risk.** Same username on different platforms is a WEAK signal; distinctiveness and independent binding still require the identity gate.
+4. **Shared contact details do not prove identity.** Email, photo, and phone can be shared, recycled, reused in breaches, or reassigned. They become strong evidence only when directly observed, provenance-verified, and bound to the subject.
+5. **Report resolution confidence separately from finding confidence.** Passing the identity gate permits linkage; it does not upgrade the confidence of an underlying fact. Facts still follow SKILL.md §2.1/§2.3 and source independence.
 
 ---
 
@@ -700,9 +706,9 @@ Beyond the timeline reconstruction in Section 34.8, these specific patterns indi
 | Anomaly Type | Pattern | Possible Causes | Action |
 |---|---|---|---|
 | **Simultaneous employment** | Person listed at Company A and Company B during same period (no part-time/consulting context) | Profile conflation, outdated data, LinkedIn error | Do NOT merge; flag as contradiction (Section 42) |
-| **Education-employment overlap** | Degree completion date AFTER employment start at a company requiring that degree | Resume inflation, data entry error | Downgrade education confidence to TENTATIVE |
+| **Education-employment overlap** | Degree completion date AFTER employment start at a company requiring that degree | Resume inflation, data entry error, concurrent work/study, or non-sequential posting | Flag and verify; do not downgrade solely for unusual sequence |
 | **Platform anachronism** | Account on a platform created BEFORE the platform existed (e.g., Instagram account from 2008, launched 2010) | Fake profile, data corruption | Mark as high-risk false positive |
-| **Impossible geography** | Person in City A and City B on same day with no travel context | Profile conflation, VPN usage, data error | Apply collision scoring (Section 18.6) |
+| **Impossible geography** | Dated sources place the person in incompatible locations on the same day | Profile conflation, stale data, travel, or location error | Flag §42 contradiction; verify dates before collision scoring |
 | **Age-date mismatch** | Graduated university at age 12, or employed at age 8 | Name collision (junior/senior), data error | Apply collision scoring |
 | **Career regression** | CTO to Junior Developer to CTO (without context like career change) | Profile conflation, multiple people | Check for name collision |
 | **Social media velocity anomaly** | 10,000 posts in first month then silence | Bot account, purchased account, data error | Flag as suspicious |
@@ -713,99 +719,29 @@ Beyond the timeline reconstruction in Section 34.8, these specific patterns indi
 1. **Education before employment** (in the same field): Expected. If reversed without explanation, flag.
 2. **Employment gaps <3 months**: Normal (job search). Gaps >12 months: noteworthy but not suspicious.
 3. **Career progression**: Generally should move sideways or upward. Sudden downward move without explanation: note but do not flag.
-4. **Age-graduated constraints**:
+4. **Age-graduated constraints** are weak plausibility checks, not proof:
    - Bachelor's degree: typically age 21-25 (varies by country)
    - Master's degree: typically 23-28
    - PhD: typically 26-33
-   - 10+ years experience at age 25: impossible: profile conflation
-5. **Account age vs. claimed age**: Social media account created after the person's claimed birth year is normal. Account created BEFORE birth year: impossible.
+   - An unusual age or accelerated career is a review signal; verify provenance and alternatives before inferring conflation.
+5. **Account age vs. claimed age**: An account created before the claimed birth year may indicate a platform date artifact, imported account, incorrect birth date, or a different person. Flag and verify; do not declare identity impossible without resolving the date semantics.
 
 ---
 
-## Native-Only Playbooks for Person Investigation
+## Native-Only Capability Substitutions
 
-### Quick Playbook (§40 Quick depth budget: 10 queries — max 7 web_search + 3 web_scrape)
+When only `web_search` and `web_scrape` are available, execute the canonical query
+plans in §40.6.1 (Quick), §40.6.2 (Standard), and §40.6.3 (Deep) without changing
+their query IDs, ordering, budgets, reserved verification calls, or terminal
+§40.5 → §41 handoff. These capability substitutions do not create alternate
+playbooks:
 
-When the agent has ONLY `web_search` + `web_scrape` (no http_request, no MCP, no code_exec):
-
-```
-QUICK PERSON INVESTIGATION (native-only)
-
-STEP 1 — Anchor Discovery (5 web_search calls):
-  Query 1: "FirstName LastName" (exact match, with quotes)
-  Query 2: "FirstName LastName" "City" OR "Country"
-  Query 3: site:linkedin.com/in/ "FirstName LastName"
-  Query 4: site:github.com "FirstName LastName" OR site:x.com "FirstName LastName"
-  Query 5: "FirstName LastName" "Company" OR "University" (if known)
-
-STEP 2 — SERP Snippet Extraction (zero web_scrape needed):
-  From search results, extract:
-  - LinkedIn headline (name + title + company)
-  - GitHub username and repo topics
-  - Social media profile URLs from result snippets
-  - Any news/article mentions with context
-
-STEP 3 — Profile Deepening (3 web_scrape calls):
-  Scrape 1: Best LinkedIn result URL from Step 1 (extract headline, location, experience visible)
-  Scrape 2: Best GitHub/profile result URL (extract bio, location, repos)
-  Scrape 3: Most relevant article/news result URL (extract context about person)
-
-STEP 4 — Cross-Reference (2 web_search calls):
-  Query 6: Discovered username from Step 2 across platforms
-  Query 7: "FirstName LastName" -"known false positive" (negation)
-
-OUTPUT: Quick report with CONFIRMED/TENTATIVE data, blocked sources, next steps
-```
-
-### Standard Playbook (§40 Standard depth budget: 25 queries — max 18 web_search + 7 web_scrape)
-
-```
-STANDARD PERSON INVESTIGATION (native-only)
-
-STEP 1 — Broad Discovery (6 web_search calls):
-  Query 1-3: Exact name + accent variants + nickname variant (Section 40.3)
-  Query 4: site:linkedin.com/in/ "FirstName LastName"
-  Query 5: "FirstName LastName" "City" "Country" (context-bound)
-  Query 6: site:github.com OR site:scholar.google.com "FirstName LastName"
-
-STEP 2 — SERP Analysis + Source Selection:
-  From all results, identify:
-  - Top 3 most relevant profiles (LinkedIn, GitHub, academic)
-  - Any news/article mentions
-  - Social media profiles
-  Rank by Section 43.2 quality score
-
-STEP 3 — Profile Extraction (5 web_scrape calls):
-  Scrape best 5 URLs from Step 2 results
-  Extract: name, title, employer, location, bio, links, dates
-
-STEP 4 — Context Expansion (6 web_search calls):
-  Query 7-8: Username (from Step 3) across other platforms
-  Query 9-10: Email (if discovered) for breach/correlation
-  Query 11: "FirstName LastName" filetype:pdf (documents)
-  Query 12: "FirstName LastName" site:youtube.com (videos/talks)
-
-STEP 5 — Verification (2 web_scrape calls):
-  Scrape 2 corroborating sources for key claims (employer, education)
-
-STEP 6 — Cross-Reference + Anti-Hallucination (remaining budget):
-  Run Section 40.5 Final Validation Gate
-  Check Section 33.2 Verification Checklist
-
-OUTPUT: Full report with Entity Resolution Graph, confidence levels, sources
-```
-
-### Deep Playbook (35 web_search + 15 web_scrape budget)
-
-Extends Standard with additional passes for:
-- Extended social media sweep (TikTok, Reddit, Instagram, Facebook)
-- Academic deep dive (Google Scholar, ORCID, ResearchGate, Scopus)
-- Government/public records search (country-specific from Section 34.2)
-- Conference speaking history
-- Publication/bylines search
-- Dating app/gaming platform search (if relevant)
-- Genealogy/public records
-- Full temporal analysis with anomaly detection
+- Replace unavailable `http_request`/MCP calls with an authorized `web_scrape`
+  only when the canonical step permits it and the same source/budget is preserved.
+- Keep `web_search` results as discovery only; use the plan's reserved
+  `web_scrape` calls for content verification.
+- If a required capability is unavailable, report the resulting coverage gap and
+  keep affected claims TENTATIVE; do not silently reallocate reserved calls.
 
 ### Native-Only Limitations to Report
 
@@ -843,8 +779,8 @@ When the agent detects limited context window capacity:
 
 | Target profile | Posture |
 |---|---|
-| Public registries, archives, news | Normal browser, no persona |
-| Logged-in platform views | Persona account, warmed up (§18 sock-puppet rules) |
+| Public registries, archives, news | Normal browser, no assumed identity |
+| Logged-in platform views | Separately authorized, platform-compliant research account; no deceptive account or real-person impersonation |
 | Monitored infrastructure (actor-run sites) | VM isolation + non-datacenter egress |
 | Organized crime / state-adjacent | Compartmented hardware + a colleague who knows the case exists |
 
@@ -860,15 +796,15 @@ Systematic analysis of social media behavior to establish identity consistency, 
 
 **Posting Frequency Analysis:**
 - **Baseline establishment**: Calculate average posts per week across all platforms. Significant deviation (>2σ) may indicate account compromise, bot activity, or life event.
-- **Temporal posting patterns**: Map posting times to time zones — posts clustered at 3 AM UTC with claimed residence in London (UTC+0) suggests VPN usage or fake location.
-- **Content rhythm analysis**: Consistent long-form content → likely authentic. Sudden shift from professional to personal content → possible account takeover or deliberate rebranding.
-- **Engagement-to-follower ratio**: <1% engagement on accounts with 10K+ followers → suspicious (purchased followers). 3-10% → healthy. >15% → highly engaged community or bot network.
+- **Temporal posting patterns**: Map posting times to candidate time zones — clustering at 3 AM UTC may reflect schedule, automation, sleep pattern, travel, or platform timestamp semantics. Do not infer VPN usage or a false location without direct evidence.
+- **Content rhythm analysis**: Consistent long-form content is an observation, not proof of authenticity. Sudden changes can reflect a career change, campaign, editing, account migration, or takeover; test alternatives.
+- **Engagement-to-follower ratio**: Treat ratios as platform- and audience-dependent signals only. Low engagement can reflect reach changes or inactive followers; high engagement can reflect a niche community or coordinated activity. Do not label an account purchased or bot-run from a threshold alone.
 
 **Content Theme Analysis:**
 - **Topic consistency**: Do content themes align with claimed profession/interests? A cybersecurity researcher posting only about cooking → investigate further.
 - **Sentiment drift**: Gradual shift in sentiment (positive → negative) may indicate personal crisis, organizational change, or sock-puppet aging.
-- **Hashtag analysis**: Consistent use of niche hashtags → genuine interest. Generic popular hashtags → content farming. Mix of both → normal user.
-- **Media type distribution**: Profile posting only images (no text) → possibly a bot or identity theft. Rich text + media → likely authentic.
+- **Hashtag analysis**: Niche hashtags can reflect interest, audience targeting, or search optimization; generic hashtags can reflect broad reach or content farming. Record alternatives rather than labeling the account.
+- **Media type distribution**: Image-only posting may reflect a media-first format, accessibility choice, automation, or a compromised account; mixed text/media does not prove authenticity.
 
 **Interaction Pattern Analysis:**
 - **Reply-to ratio**: Replies to followers vs. tweets → engagement depth. High reply-to-tweet ratio → community-oriented.
@@ -882,33 +818,33 @@ Systematic methodology to determine whether accounts across multiple platforms b
 
 **Shared Attribute Scoring:**
 
-| Attribute | Confidence Weight | Verification Method |
+| Attribute | Review Weight | Verification Method |
 |---|---|---|
-| Same profile photo (hash match) | STRONG (+40) | Reverse image search + perceptual hash comparison |
-| Same unique username (on 3+ platforms) | STRONG (+35) | WhatsMyName/Naminter cross-reference |
-| Same real name + same city | MEDIUM (+20) | Profile cross-reference |
-| Same bio text (verbatim) | STRONG (+35) | Bio comparison across platforms |
-| Same email visible | CONFIRMING (+45) | Email discovery via Epieos/Holehe |
-| Same phone visible | CONFIRMING (+45) | Phone discovery via TrueCaller |
-| Same employer mentioned | MEDIUM (+15) | LinkedIn + other professional platform |
-| Same writing style (NLP) | MEDIUM (+20) | Vocabulary, sentence structure, emoji usage |
-| Same social connections (mutual contacts) | MEDIUM (+25) | Overlapping friend/follower lists |
-| Account creation date within 30 days | WEAK (+5) | Platform API or estimation |
-| Same content posted on multiple platforms | MEDIUM (+15) | Cross-posting detection |
+| Same profile photo (hash match) | Weak until reuse/binding checked | Reverse image search + perceptual hash comparison |
+| Same unique username (on 3+ platforms) | Weak-to-medium after distinctiveness review | Platform-native checks; enumeration tools only discover candidates |
+| Same real name + same city | Weak | Profile cross-reference; common-name base rate applies |
+| Same bio text (verbatim) | Weak-to-medium; templates/reuse possible | Bio comparison across platforms |
+| Same email visible | Weak until directly bound to subject; shared/recycled risk | Direct observation + provenance; breach presence alone is not identity |
+| Same phone visible | Weak until directly bound to subject; reassignment/shared risk | Direct observation + current carrier/ownership context |
+| Same employer mentioned | Weak | LinkedIn + independent professional source |
+| Same writing style (NLP) | Weak; stylometry is non-unique | Platform-normalized comparison; never sole evidence |
+| Same social connections (mutual contacts) | Weak-to-medium | Overlapping friend/follower lists; shared circles are non-unique |
+| Account creation date within 30 days | Weak | Platform API or documented estimate |
+| Same content posted on multiple platforms | Weak-to-medium; cross-posting expected | Cross-posting detection; not unique to one operator |
 
-**Correlation Thresholds:**
-- **Score ≥ 80**: Same person (CONFIRMED) — safe to merge data
-- **Score 50-79**: Likely same person (FIRM) — merge with caution, note any inconsistencies
-- **Score 25-49**: Possibly same person (TENTATIVE) — do NOT merge data, flag for manual review
-- **Score < 25**: Insufficient evidence — treat as separate entities
+**Correlation Review Thresholds (not confidence levels):**
+- **Score ≥ 80**: Review first; the score never confirms identity or authorizes a merge.
+- **Score 50-79**: Review candidate linkage; require the canonical identity gate.
+- **Score 25-49**: Low-priority review; keep separate unless the identity gate passes.
+- **Score < 25**: No linkage conclusion from score alone; DIFFERENT requires explicit separating evidence.
 
 **Systematic Workflow:**
-1. **Collect**: Gather profile URLs from WhatsMyName (640+ sites), Naminter (730+ sites), Sherlock
-2. **Extract**: For each discovered profile, extract: username, display name, bio, photo, links, creation date, follower count
-3. **Score**: Apply the Shared Attribute Scoring matrix to each pair of profiles
-4. **Cluster**: Group profiles by correlation score into same-person clusters
-5. **Verify**: For clusters scoring 50-79, perform additional verification (email discovery, photo reverse search)
-6. **Report**: Output per-cluster summary with confidence and linking evidence
+1. **Collect**: Gather candidate profile URLs from WhatsMyName (640+ sites), Sherlock, and Maigret. Record one underlying probe/source once regardless of how many tools report it.
+2. **Extract**: For each discovered profile, extract: username, display name, bio, photo, links, creation date, follower count.
+3. **Review**: Use the Shared Attribute matrix only to prioritize manual evidence review.
+4. **Gate**: Apply 3 independent weak signals OR 1 directly observed strong + 1 independent weak signal, with no unresolved contradiction; record source IDs and independence groups.
+5. **Merge**: Merge only gate-supported evidence. Facts keep their own confidence per §2.1/§2.3.
+6. **Report**: Output per-cluster summary with identity-gate status, linking evidence, and independent fact confidence.
 
 ### §18.15.3 Social Graph Deep Analysis
 
@@ -1047,7 +983,7 @@ FOR EACH relationship:
 - A "proxy director" is a person who sits on many boards, often in unrelated industries — they may not exercise real oversight
 - **Red flag**: Individual sitting on 5+ boards of companies with complex ownership structures
 - **Investigation**: Cross-reference the proxy director's other board seats using OpenCorporates and LinkedIn
-- **Shell company indicator**: Company with only 1-2 directors, both of whom are proxy directors → likely shell company
+- **Shell company review signal**: A company with only 1-2 directors who each hold many board seats warrants review; legitimate small companies and professional nominee services are alternative explanations. Do not infer shell status without primary evidence.
 
 ### §34.20.3 Financial Footprint Analysis
 
@@ -1086,27 +1022,21 @@ FOR EACH relationship:
 - **Technology partnerships**: Patent co-assignments, GitHub org collaborations, API integrations mentioned on websites
 - **Press releases**: "Partners with", "strategic alliance", "integrated with" → searchable via Google News
 
-### §34.20.5 Corporate Fraud Indicators
+### §34.20.5 Corporate Fraud Hypotheses
 
-**Shell Company Patterns:**
-- Registered in opacity jurisdiction (BVI, Cayman, Seychelles, Panama, Delaware)
-- No physical address or PO Box only
-- No employees listed or <3 employees for a company with significant assets
-- Recent registration (<2 years) with high capitalization
-- Nominee directors from unrelated country
-- No website, no social media, no public presence
+- **Shell company review signals** (hypotheses, not conclusions): an opacity jurisdiction, no physical address, few listed employees, recent registration with high capitalization, nominee directors, or no website can each have legitimate explanations (holding company, registered agent, new venture, privacy). Record alternatives and verify with primary records; no single pattern proves fraud.
 
 **Obfuscation-signal table (deliberate concealment, not sloppiness):**
 
 | Signal | Threshold | Reading |
 |---|---|---|
-| Nominee director with 50+ directorships | any registry | professional nominee service — ownership deliberately hidden |
-| Circular ownership loop | A→B→C→A | ownership deliberately obfuscated; map the loop, don't resolve it |
-| Jurisdiction shopping | 3+ incorporations in 12 months | re-domiciling ahead of scrutiny |
-| Identical registered addresses | ≥10 entities sharing one suite | shell farm; enumerate co-registrants — they're the REAL map |
-| Over-complete digital persona | perfect LinkedIn + stock headshots + zero organic social | likely fabricated identity for the human, not the company |
+| Nominee director with 50+ directorships | any registry | May indicate a professional nominee service; verify appointment records and business rationale |
+| Circular ownership loop | A→B→C→A | May indicate layered ownership or legitimate group structure; map and verify against filings |
+| Jurisdiction shopping | 3+ incorporations in 12 months | May reflect expansion, restructuring, or tax planning; not proof of concealment |
+| Identical registered addresses | ≥10 entities sharing one suite | Often a registered-agent address; enumerate co-registrants and verify the agent |
+| Over-complete digital presence | polished LinkedIn + stock headshots + little organic social | May reflect curation, template use, or a managed account; not proof of a fabricated human |
 
-**Shell likelihood score (additive):** opacity jurisdiction +3; mass-registered address +2; nominee director +2; circular ownership +3; <2yr + significant capital +1; no organic web presence +2. 0–2 low / 3–5 moderate / 6+ high — report the score WITH its components, never the bare number.
+**Shell-company review score (heuristic):** opacity jurisdiction +3; mass-registered address +2; nominee director +2; circular ownership +3; <2yr + significant capital +1; no organic web presence +2. 0–2 low / 3–5 moderate / 6+ high review priority. Report components and alternative explanations (legitimate holding structure, registered-agent address, new venture, privacy choice); the score does not establish fraud, concealment, or shell status.
 
 **Data-broker epistemics (§33 cross-ref):** a broker record is a LEAD, never a fact. Brokers buy from each other, so "cross-checking five brokers" often yields five copies of one error wearing five hats — if you cannot identify the primary source behind a broker field, do not use that field. Known corruption modes: append-only address history (old addresses never removed), household merging (fuses same-name relatives), "relatives" = address co-occurrence, corrections that do not propagate. FCRA gate: broker data in employment/tenancy/credit/insurance decisions is a compliance violation regardless of how public the data feels — §47 proportionality applies with extra force. Free-tier bait pattern: name-only results free, the confirming field behind a paywall — treat unconfirmed broker hints as unverified.
 
@@ -1156,23 +1086,28 @@ Discipline: crowd-edited like Wikipedia — treat every statement as a LEAD; run
 
 ## §40. Person Investigation Query Orchestrator
 
-When investigating a person, follow this EXACT query sequence. Each step builds on previous findings. Execute in order, stop when you have enough data. This section is agent-agnostic — use whichever tool satisfies the UCI capability name (see Step 0.0).
+When investigating a person, use this execution order: **§40.1 LinkedIn strategy → §40.2 anti-hallucination protocol → §40.3 name/alias expansion → Phases 1–5 below → §40.5 Final Validation Gate → §41 output**. The protocol sections are references to execute first, not optional later reading. This section is agent-agnostic — use whichever tool satisfies the UCI capability name (see Step 0.0).
+
+**Budget rule:** every search and scrape counts once against the selected depth. Reserve the final verification calls shown below before collection; §40.5 itself does not authorize extra calls. Sub-investigations draw from the same parent budget.
 
 ### Phase 1: Anchor Discovery (find the correct person)
-Execute queries in order. **Stop as soon as anchor is confirmed** (see early-stop criteria below).
+Execute queries in order. **Stop collection as soon as the user's question is answered and the identity gate is satisfied**, then run §40.5.
 
-**Investigation Depth Levels:**
-| Level | Trigger | Query Budget | Max web_search calls | Max web_scrape calls |
-|---|---|---|---|---|
-| **Quick** | User asks "busca info rápida" or time-limited | 10 | 8 | 3 |
-| **Standard** | Default for person investigation | 25 | 18 | 7 |
-| **Deep** | User requests "investigación profunda" or "find everything" | 50 | 35 | 15 |
+The trigger examples below are intentional multilingual request fixtures (`language-fixture`); keep their source-language spelling while all authored instructions remain English.
 
-**Early-Stop Criteria** (applies at ANY phase — stop immediately when met):
-1. Anchor confirmed (correct LinkedIn/profile found with 2+ corroborating signals) AND user's specific question answered
+| Level | Trigger | Total Budget | web_search | web_scrape | Reserved Final Verification |
+|---|---|---|---|---|---|
+| **Quick** | User asks `busca info rápida` or time-limited <!-- language-fixture --> | 10 | 8 | 2 | Included in the 8+2 allocation |
+| **Standard** | Default for person investigation | 25 | 18 | 7 | 1 search; scrapes allocated in Phase 4 |
+| **Deep** | User requests `investigación profunda` or "find everything" <!-- language-fixture --> | 50 | 35 | 15 | 1 search + 2 scrapes |
+
+**Early-Stop Criteria for collection** (applies at ANY phase — §40.5 remains mandatory):
+1. The user's specific question is answered AND the canonical identity gate passes (3 independent weak signals OR 1 directly observed strong + 1 independent weak, with no unresolved contradiction)
 2. Query budget exhausted for current depth level
 3. 3 consecutive queries produce zero useful findings (no new data, including blocked/errored responses)
 4. All remaining phases would only add T4-T6 tier sources without higher-tier corroboration available
+
+Quick does not promise CONFIRMED: that level requires the §2.3 quality and independence threshold. If Quick cannot meet it, report TENTATIVE/FIRM and the missing evidence.
 
 1. **Full name exact match** (with quotes):
    `"FirstName MiddleName LastName"` AND `FirstName MiddleName LastName`
@@ -1183,9 +1118,9 @@ Execute queries in order. **Stop as soon as anchor is confirmed** (see early-sto
 
 3. **LinkedIn-specific** (highest priority for professionals):
    `site:linkedin.com/in/ "FirstName LastName"`
-   `site:co.linkedin.com/in/ "FirstName" "LastName"` (for Colombia)
+   Use `site:linkedin.com` plus country/company filters rather than unverified country subdomains.
    Then try: `site:linkedin.com "FirstName" "LastName" "Company"`
-   
+
 4. **Nickname/alias expansion** (see Section 40.3 for common nickname mappings):
    `"Nickname LastName" "Context"` — try all known nicknames
 
@@ -1195,23 +1130,24 @@ Execute queries in order. **Stop as soon as anchor is confirmed** (see early-sto
    `"FirstName LastName" site:rredsi.com.co` (Colombia academic events)
 
 ### Phase 2: Profile Deepening
-Once a LinkedIn profile or anchor is confirmed:
+Once a candidate anchor is directly observed; do not call it confirmed before the identity gate:
 
-6. **Username extraction + cross-search**: If LinkedIn URL is `linkedin.com/in/{username}`, search `{username}` across:
+6. **Username extraction + cross-search**: If a directly observed LinkedIn URL is `linkedin.com/in/{username}`, search `{username}` across:
    - GitHub, Twitter/X, Instagram, Facebook, TikTok
    - Format: `site:github.com "{username}"`, `site:x.com "{username}"`, etc.
+   Treat a shared username as a weak signal, not identity proof.
 
 7. **Employment verification**: For each claimed employer:
    `"FirstName LastName" "Employer" site:linkedin.com`
    `"FirstName LastName" "Employer" -site:linkedin.com` (corroborate outside LinkedIn)
-   Check company website team page, press releases, conference speaker lists
+   Directly observe company website team pages, press releases, conference speaker lists.
 
 8. **Certification verification**:
    `"FirstName LastName" certification "CertName" site:vendor.com`
    Check: CompTIA, Cisco, AWS, Microsoft, eJPT (INE), ISO certifications
 
 ### Phase 3: Digital Footprint Expansion
-9. **Social media sweep**: 
+9. **Social media sweep**:
    `"FirstName LastName" site:instagram.com` OR `site:twitter.com` OR `site:x.com` OR `site:facebook.com` OR `site:tiktok.com`
 
 10. **Content/mention search**:
@@ -1219,23 +1155,30 @@ Once a LinkedIn profile or anchor is confirmed:
     `"FirstName LastName" site:youtube.com` (videos, talks)
     `"FirstName LastName" site:github.com` (code contributions)
 
+SERP snippets discover candidate URLs and visible claims. Only a real scrape/read of the returned content verifies the claim (§44); never fill hidden or truncated content.
+
 ### Phase 4: Correlation & Verification
-11. **Cross-reference matrix**: For every claimed fact (employer, education, location), search for at least 2 independent sources.
-12. **Temporal check**: Verify dates form logical timeline (education → employment progression)
-13. **Negative search**: `"FirstName LastName" -"known false positive"` to exclude wrong matches
+11. **Evidence matrix**: For each material fact, record source, `source_id`, `independence_group`, tier, observation date, and freshness. Apply `SKILL.md` §2.1/§2.3 without local thresholds; same publisher/database counts once.
+12. **Identity gate**: Require 3 independent weak signals OR 1 directly observed strong + 1 independent weak signal, with no unresolved contradiction. Shared email/photo/phone does not prove identity; DIFFERENT requires explicit separating evidence (§33/§34.19).
+13. **Temporal check**: Verify dated claims form a compatible timeline; flag contradictions as UNRESOLVED under §42 rather than forcing a winner.
+14. **Negative search**: `"FirstName LastName" -"known false positive"` to exclude wrong matches; absence is not separation evidence.
 
 ### Phase 5: Source Provenance Finalization
-14. For EVERY finding, document using this EXACT format (render labels in the user's language per the Language Adaptation Rule in SKILL.md):
+15. For EVERY finding, document using this format (render labels in the user's language per the Language Adaptation Rule in SKILL.md):
     ```
     Data: [value]
     Direct source: [exact URL]
-    Method: [web_search query / web_scrape URL]
+    Method: [real scrape/read / API response; SERP only for discovery]
     Query: [exact query used]
     Extraction date: [UTC ISO 8601]
+    Source ID / independence group: [values]
     Confidence: [TENTATIVE | FIRM | CONFIRMED]
+    Freshness: [FRESH | CURRENT | STALE | HISTORICAL | UNKNOWN]
+    Identity linkage: [resolved by gate / unresolved; evidence]
+    Contradictions: [none / UNRESOLVED with sources]
     ```
 
-15. **Anti-hallucination final check**: Count facts vs sources. If fact_count > source_count, remove unsourced facts. Every fact MUST have a corresponding source URL.
+16. **Run §40.5 Final Validation Gate before §41**: verify content, provenance, independence, identity, contradictions, freshness, and unsourced-fact removal. Do not report while a required gate is unresolved; document the unresolved item and its effect on confidence.
 
 ### §40.1 LinkedIn Without Login Strategy
 Since AI agents typically cannot authenticate to LinkedIn:
@@ -1257,10 +1200,10 @@ AI agents are prone to hallucinating OSINT data. These rules are MANDATORY for E
 1. **NEVER infer from context.** If a LinkedIn snippet says "Experience: Company A + 3 more", you do NOT know what those 3 are. Report ONLY what is explicitly visible. Same for partial page loads, truncated results, and login-walled content.
 2. **NEVER generate plausible-sounding URLs.** If you did not visit a URL and extract data from it, do NOT include it as a source. Fabricating URLs is the most common AI hallucination in OSINT. See URL Validation Gate (§44 in `references/investigation-protocols.md`).
 3. **NEVER transfer data between profiles or entities.** Data found on Profile A does NOT apply to Profile B, even if they share a name. Data found on Domain A does NOT automatically apply to Domain B, even if owned by the same company. Requires explicit evidence.
-4. **Confidence ceiling from source tier.** A finding's maximum confidence is capped by its highest-tier source. T4 social media alone = TENTATIVE max. See Source Reliability Tiers (§2.3 in SKILL.md).
+4. **Confidence contract.** Apply `SKILL.md` §2.1/§2.3 to every fact; never infer confidence from source age or URL count.
 5. **"I don't know" rule.** If a search returns zero results, report "No results found" — do NOT substitute data from general knowledge, training data, or similar-sounding names/entities.
 6. **Pre-investigation declaration.** Before starting ANY investigation, state: "I have no prior knowledge about [target]. All findings below come exclusively from the sources cited."
-7. **Post-investigation audit.** After completing ANY investigation, re-read every finding and verify: (a) the source URL was actually visited and contains the claimed data, (b) the confidence level matches the source tier, (c) no data was transferred between profiles/entities.
+7. **Post-investigation audit**. Re-read every finding and verify: (a) a real scrape/read/API response returned the claimed content in context; SERP-only claims remain discovery, (b) confidence follows source independence and §2.3 quality, (c) freshness is recorded separately, (d) no data was transferred between entities without the identity gate.
 8. **Infrastructure hallucination guard.** For recon/infrastructure investigations: NEVER claim a subdomain exists unless DNS resolved, a CT-log entry was found, or HTTP responded. NEVER claim a port is open unless Shodan/InternetDB or a probe confirmed it.
 9. **Breach data hallucination guard.** NEVER claim an email/password was breached unless the API response explicitly contains it. NEVER inflate breach counts.
 10. **Geolocation hallucination guard.** NEVER claim a specific location for an image/video unless an AI geolocation tool returned coordinates, OR multiple visual landmarks were identified and cross-referenced.
@@ -1332,7 +1275,7 @@ STEP 6 — Compound surname decomposition:
   (family names may be indexed separately in some databases)
 
 STEP 7 — Language-specific suffix/prefix:
-  Spanish: "Juan de la Cruz" → also "Juan Cruz"
+  Spanish: "Juan de la Cruz" → also "Juan Cruz" <!-- language-fixture -->
   Portuguese: "José da Silva" → also "Jose Silva"
   Generate 2-3 variants for common prepositions
 
@@ -1382,10 +1325,10 @@ Before delivering ANY investigation result (person, org, infrastructure, or any 
 1. **Source Count Integrity**: Count all facts in the output. Count all source citations. `fact_count <= source_count`. If any fact lacks a source, remove it.
 2. **Cross-Contamination Check**: For each finding, verify the source URL points to the SAME entity (person, domain, organization), not a different entity with the same name. Apply collision scoring (§18.6) to ambiguous matches.
 3. **Source Tier Audit**: Review all sources. Flag any finding supported only by T5/T6 sources. Downgrade confidence if no higher-tier corroboration exists.
-4. **Staleness Check**: For each source URL, note the date. If >2 years old with no recent corroboration, apply confidence downgrade per Source Freshness Automation (§45 in `references/investigation-protocols.md`) and §33.3 (Confidence Downgrade Rules).
+4. **Staleness Check**: For each source URL, record freshness separately from confidence per §45. Age alone does not downgrade a durable fact; re-verify dynamic claims before calling them current.
 5. **Contradiction Scan**: Check if any findings contradict each other (e.g., two different employers for the same time period). Flag contradictions — do not silently resolve them. See §42 (Contradiction Resolution Protocol) in `references/investigation-protocols.md`.
 6. **Hidden Data Audit**: Verify no data was inferred from login-walled pages (e.g., LinkedIn "+N more" entries). See Anti-Pattern #26.
-7. **URL Verification Audit**: For every URL cited as a source, verify it was actually visited (exists in web_scrape/web_search/http_request history). If a URL was never visited, remove the finding it supports. See §44 (URL Validation Gate) in `references/investigation-protocols.md`.
+7. **URL and Content Verification Audit**: For every URL cited as a verified source, confirm a real scrape/read/API response returned the claimed content in context. A SERP URL or snippet alone is discovery, not verification. Remove or downgrade unsupported claims. See §44 in `references/investigation-protocols.md`.
 8. **Hallucination Sniff Test**: For each finding, ask: "Could an AI have fabricated this from context clues rather than directly observing it?" If yes, and there's no explicit source visit recorded, downgrade to TENTATIVE or remove.
 
 **Output**: If all checks pass, proceed to the appropriate output format (§41 for persons, §2.2 in SKILL.md for all other types). If any check fails, fix the issue before reporting. Document any unresolved issues in the report's notes section.
@@ -1394,32 +1337,40 @@ Before delivering ANY investigation result (person, org, infrastructure, or any 
 
 For each investigation type, this section provides ready-to-execute query batches. The agent MUST use these templates as the starting point and adapt them based on target-specific context discovered during investigation.
 
-#### §40.6.1 Person Investigation — Quick (10 queries, ~3 min)
+#### §40.6.1 Person Investigation — Quick (8 web_search + 2 web_scrape = 10 total)
+
+Run §40.1/§40.2/§40.3 first, then the five §40 phases. SERP results are discovery only; Q6/Q7 are the only content-verification calls in this budget. Q8/Q10 can refine identity hypotheses or reveal contradictions, but cannot upgrade a claim without reading the returned source.
 
 ```queryplan
-BATCH 1A — Anchor Discovery (parallel, 4 queries):
-  Q1: web_search("FirstName LastName" "Country" OR "City")
-  Q2: web_search("FirstName LastName" site:linkedin.com/in/)
-  Q3: web_search("FirstName LastName" filetype:pdf)
-  Q4: web_search("FirstName LastName" site:youtube.com OR site:instagram.com)
+BATCH 1A — Anchor Discovery (5 web_search calls):
+  Q1: web_search("FirstName LastName")
+  Q2: web_search("FirstName LastName" "Country" OR "City")
+  Q3: web_search("FirstName LastName" site:linkedin.com/in/)
+  Q4: web_search("FirstName LastName" site:github.com OR site:x.com)
+  Q5: web_search("FirstName LastName" "Company" OR "University")
 
-BATCH 1B — Refinement (sequential, uses 1A findings, 4 queries):
-  Q5: web_search("FirstName LastName" "Company" -site:linkedin.com)
-  Q6: web_search("FirstName LastName" "University")
-  Q7: web_scrape([best URL from Q1-Q4])
-  Q8: web_search("FirstName LastName" site:x.com OR site:github.com)
+BATCH 1B — Direct Observation (2 web_scrape calls):
+  Q6: web_scrape([best candidate URL from Q1-Q5])
+  Q7: web_scrape([best independent corroborating URL])
 
-BATCH 1C — Verification (2 queries):
-  Q9: web_search("FirstName LastName" site:news.google.com OR site:medium.com)
-  Q10: web_scrape([corroborating URL])
+BATCH 1C — Cross-Reference (2 web_search calls):
+  Q8: web_search([username/identifier directly observed in Q6-Q7] across platforms)
+  Q9: web_search("FirstName LastName" -"known false positive")
+
+BATCH 1D — Reserved Identity/Contradiction Discovery (1 web_search call):
+  Q10: web_search([targeted query for the user's question or missing identity signal])
+  Run §40.5 before §41; no extra calls are authorized. Any claim needing
+  content verification beyond Q6/Q7 remains TENTATIVE/FIRM within this budget.
 ```
 
-#### §40.6.2 Person Investigation — Standard (25 queries, ~8 min)
+Quick does not promise CONFIRMED. If the identity gate or §2.3 quality threshold is not met, report TENTATIVE/FIRM with the missing evidence.
 
-> **Budget cap reminder:** Standard = 25 queries (~8 min), Deep = 50 queries (~15 min) — selected by context window per §40. Sub-investigations draw from the parent budget (SKILL.md spawn table). Replan only if the circuit breaker (§0.5) trips; abort per the SKILL.md ABORT block if the target moves out-of-scope.
+#### §40.6.2 Person Investigation — Standard (18 web_search + 7 web_scrape = 25 total)
+
+> **Budget cap reminder:** Standard = 18 searches + 7 scrapes (25 total); Deep = 35 + 15 (50 total). Sub-investigations draw from the parent budget. Reserve Q21 and Q24–Q25 before collection for final verification; Q19 remains direct observation, not a reserved call. Do not spend reserved calls on discovery.
 
 ```queryplan
-BATCH 1A — Broad Discovery (parallel, 6 queries):
+BATCH 1A — Broad Discovery (parallel, 6 web_search calls):
   Q1:  web_search("FirstName LastName" "Country" OR "City")
   Q2:  web_search("FirstName LastName" site:linkedin.com/in/)
   Q3:  web_search("FirstName M. LastName")  # middle initial variant
@@ -1427,40 +1378,46 @@ BATCH 1A — Broad Discovery (parallel, 6 queries):
   Q5:  web_search("Nickname LastName" "Country")  # from 40.3
   Q6:  web_search("FirstName LastName" filetype:pdf)
 
-BATCH 1B — LinkedIn Deep (parallel, 4 queries):
-  Q7:  web_search(site:linkedin.com/pub/dir/FirstName/LastName/)  # public directory
-  Q8:  web_search("FirstName LastName" site:linkedin.com "Company")
-  Q9:  web_search("FirstName LastName" site:news.google.com)
-  Q10: web_search("FirstName LastName" site:youtube.com)
+BATCH 1B — Context Discovery (parallel, 4 web_search calls):
+  Q7:  web_search("FirstName LastName" site:linkedin.com "Company")
+  Q8:  web_search("FirstName LastName" site:news.google.com)
+  Q9:  web_search("FirstName LastName" site:youtube.com)
+  Q10: web_search("FirstName LastName" site:scholar.google.com OR site:researchgate.net)
 
-BATCH 2A — Profile Deepening (parallel, 5 queries):
+BATCH 2A — Profile Deepening (parallel, 7 web_search calls):
   Q11: web_search("FirstName LastName" site:github.com)
   Q12: web_search("FirstName LastName" site:x.com OR site:twitter.com)
   Q13: web_search("FirstName LastName" site:instagram.com)
-  Q14: web_search("FirstName LastName" site:scholar.google.com OR site:researchgate.net)
-  Q15: web_search("FirstName LastName" site:facebook.com)
+  Q14: web_search("FirstName LastName" site:facebook.com)
+  Q15: web_search([directly observed username/identifier] across platforms)
+  Q16: web_search("FirstName LastName" "Employer" -site:linkedin.com)
+  Q17: web_search("FirstName LastName" "University" -site:linkedin.com)
 
-BATCH 2B — Source Extraction (parallel, 5 web_scrape calls):
-  Q16: web_scrape([best LinkedIn/profile URL found])
-  Q17: web_scrape([best academic/institutional URL])
-  Q18: web_scrape([best professional/company URL])
-  Q19: web_scrape([best news/article URL])
-  Q20: web_scrape([country-specific registry URL if found])
+BATCH 2B — Direct Observation (parallel, 3 web_scrape calls):
+  Q18: web_scrape([best LinkedIn/profile URL found])
+  Q19: web_scrape([best academic/institutional URL])
+  Q20: web_scrape([best professional/company URL])
 
-BATCH 3A — Employment/Education Verification (parallel, 5 queries):
-  Q21: web_search("FirstName LastName" "Employer" site:linkedin.com)
-  Q22: web_search("FirstName LastName" "Employer" -site:linkedin.com)
-  Q23: web_search("FirstName LastName" "University" -site:linkedin.com)
-  Q24: web_search("FirstName LastName" conference OR charla OR talk)
-  Q25: web_search("FirstName LastName" certification OR certificado)
+BATCH 3A — Reserved Verification (sequential, 1 web_search call):
+  Q21: web_search([targeted query for the user's question or missing identity signal])
+
+BATCH 3B — Independent Observation (parallel, 2 web_scrape calls):
+  Q22: web_scrape([independent news/article URL])
+  Q23: web_scrape([country-specific registry URL if found])
+
+BATCH 3C — Reserved Final Observation (parallel, 2 web_scrape calls):
+  Q24: web_scrape([independent corroboration for the key claim])
+  Q25: web_scrape([second independent source for the key claim])
 ```
 
-#### §40.6.3 Person Investigation — Deep (50 queries, ~15 min)
+The final validation is Q21 plus Q24–Q25; Q22–Q23 may be reallocated only to material claims, not additional discovery. Run §40.5 before §41.
 
-Extend Standard template with additional phases:
+#### §40.6.3 Person Investigation — Deep (35 web_search + 15 web_scrape = 50 total)
+
+Extend Standard with 17 additional searches and 8 additional scrapes. The queryplan below is ONLY the Q26–Q50 extension; execute Standard's Q1–Q25 first to reach the full Deep budget. Standard's reserved Q21/Q24–Q25 remain its verification calls; Q42 and Q49–Q50 are reserved for the complete Deep pass.
 
 ```queryplan
-BATCH 4A — Corporate/Registry (parallel, 6 queries):
+BATCH 4A — Corporate/Registry (parallel, 6 web_search calls):
   Q26: web_search("FirstName LastName" site:opencorporates.com OR site:[COUNTRY_REGISTRY from §40.6.5])
   Q27: web_search("FirstName LastName" site:[COUNTRY_LEGAL from §40.6.5] OR site:[COUNTRY_REGISTRY_2])
   Q28: web_search("FirstName LastName" empresa OR director OR gerente OR presidente)
@@ -1468,7 +1425,7 @@ BATCH 4A — Corporate/Registry (parallel, 6 queries):
   Q30: web_search("FirstName LastName" judiciales OR tribunal OR demanda OR caso)
   Q31: web_search("FirstName LastName" propiedad OR inmueble OR registro)
 
-BATCH 4B — Extended Social & Content (parallel, 6 queries):
+BATCH 4B — Extended Social & Content (parallel, 6 web_search calls):
   Q32: web_search("FirstName LastName" site:tiktok.com OR site:reddit.com)
   Q33: web_search("FirstName LastName" site:pinterest.com OR site:medium.com)
   Q34: web_search("FirstName LastName" site:amazon.com OR libro OR autor)
@@ -1476,47 +1433,56 @@ BATCH 4B — Extended Social & Content (parallel, 6 queries):
   Q36: web_search("FirstName LastName" site:orcid.org OR site:scopus.com)
   Q37: web_search("FirstName LastName" patente OR trademark OR marca registrada)
 
-BATCH 5A — Cross-Reference Verification (parallel, 7 queries):
+BATCH 5A — Cross-Reference Verification (parallel, 4 web_search calls):
   Q38: web_search("FirstName LastName" "Country" -"other person same name")
   Q39: web_search("FirstName LastName" "Employer1" OR "Employer2" OR "Employer3")
   Q40: web_search("FirstName LastName" "University" graduation OR titulo)
   Q41: web_search("FirstName LastName" award OR reconocimiento OR premio)
-  Q42: web_search("FirstName LastName" association OR miembro OR socio)
-  Q43: web_search("FirstName LastName" scandal OR controversia OR fraude)
-  Q44: web_search("FirstName LastName" obituario OR fallecimiento -(fallecido))
 
-BATCH 5B — Final Extraction (4 web_scrape calls):
-  Q45: web_scrape([registry/corporate profile URL])
-  Q46: web_scrape([conference/event page URL])
-  Q47: web_scrape([court/legal record URL if found])
-  Q48: web_scrape([additional corroboration URL])
+BATCH 5B — Reserved Final Search (1 web_search call):
+  Q42: web_search([targeted query for an unresolved material claim or identity signal])
+
+BATCH 5C — Deep Observation (parallel, 6 web_scrape calls):
+  Q43: web_scrape([registry/corporate profile URL])
+  Q44: web_scrape([conference/event page URL])
+  Q45: web_scrape([court/legal record URL if found])
+  Q46: web_scrape([independent corroboration URL])
+  Q47: web_scrape([additional material source])
+  Q48: web_scrape([source requiring provenance/context verification])
+
+BATCH 5D — Reserved Final Observation (2 web_scrape calls):
+  Q49: web_scrape([primary URL supporting the most material final claim])
+  Q50: web_scrape([independent URL resolving or testing that claim])
 ```
+
+Run §40.5 before §41. Additional depth never relaxes identity, independence, contradiction, or content-verification gates.
 
 #### §40.6.4 Content Extraction Strategy (MANDATORY for web_scrape calls)
 
-When using `web_scrape` on a page, DO NOT read the entire HTML. Follow this strategy to minimize token usage and maximize relevant data extraction:
+When using `web_scrape` on a page, do not read the entire HTML. SERP snippets are discovery only: if a claim will be reported as verified, the returned page content must contain it in the claimed context (§44).
 
 ```
 BEFORE scraping:
-  1. Read the search snippet from web_search results — it often contains the key data
-  2. If the snippet contains enough info, SKIP the scrape (save tokens)
-  3. If snippet is truncated, proceed to scrape
+  1. Read the search snippet to choose candidate URLs and locate claims.
+  2. If the snippet is enough for discovery, record it as unverified; do not skip
+     content verification merely to save tokens when the claim will be reported.
+  3. If the snippet is truncated or the claim is material, proceed to scrape.
 
 DURING scraping:
-  4. Use Grep/search within the scraped content for relevant keywords instead of reading full HTML:
+  4. Search within the scraped content for relevant keywords:
      - For person names: grep for "FirstName", "LastName"
      - For job titles: grep for "CEO", "CTO", "gerente", "director"
      - For education: grep for "universidad", "University", "Master", "PhD"
      - For dates: grep for years "20[0-9][0-9]"
      - For contact: grep for "@", "email", "phone"
-  5. Extract ONLY the paragraph/section containing the keyword match (±200 chars)
+  5. Extract only the paragraph/section containing the keyword match (±200 chars)
   6. Discard navigation, footer, CSS, and JavaScript sections
   7. If the page is >50KB of HTML, search for the main content area first
 
 TOKEN BUDGET per web_scrape call:
   - Target: <2000 tokens of relevant text per scrape
   - Max: 5000 tokens (if the page is very large, truncate)
-  - If extraction exceeds budget, stop and note: "[truncated — use direct URL for full content]"
+  - If extraction exceeds budget, stop and note: "[truncated — claim not fully verified]"
 ```
 
 #### §40.6.5 Country-Specific Source Pivots
@@ -1551,9 +1517,10 @@ CHECKLIST — Execute after Phase 2:
      - Minor relocations (e.g., studying abroad) are acceptable IF temporally consistent
 
   2. PROFESSIONAL CONSISTENCY:
-     - Do employment/education history form a logical timeline?
-     - "Engineer at Company A (2018) → Student at University B (2020)" = PLAUSIBLE
-     - "CEO of Corp X (2015) → Intern at Startup Y (2023)" = IMPLAUSIBLE → FLAG
+     - Do employment/education history form a compatible timeline?
+     - "Engineer at Company A (2018) → Student at University B (2020)" = COMPATIBLE
+     - "CEO of Corp X (2015) → Intern at Startup Y (2023)" = UNUSUAL, NOT CONCLUSIVE;
+       consider career change, part-time work, or data error before flagging a collision.
 
   3. TEMPORAL CONSISTENCY:
      - Dates across sources must form a non-contradictory timeline
@@ -1562,7 +1529,7 @@ CHECKLIST — Execute after Phase 2:
 
   4. RELATIONAL OVERLAP:
      - Do 2+ sources mention the same connections (colleagues, co-authors, associates)?
-     - If LinkedIn mentions OWASP and a conference page mentions OWASP + same name → STRONG signal
+     - If LinkedIn mentions OWASP and a conference page mentions OWASP + same name → WEAK supporting signal
 
   5. FULL LEGAL NAME CROSS-CHECK:
      - Business registries often contain full legal names (including middle names)
@@ -1572,9 +1539,11 @@ CHECKLIST — Execute after Phase 2:
      → Apply Entity Resolution Graph (Section 34.19) with the additional node
 
   6. DECISION:
-     IF ALL 5 checks pass → CONFIRMED: same person across sources
-     IF 1-2 checks flag → FIRM: likely same person, document discrepancies
-     IF 3+ checks flag → TENTATIVE: possibly different people, apply ERG
+     IF ALL 5 checks pass → candidate linkage; apply the canonical identity gate
+       (3 independent weak signals OR 1 observed strong + 1 weak, no unresolved contradiction)
+     IF 1-2 checks flag → review each explanation/alternative; ERG only prioritizes review
+     IF 3+ checks flag → identity unresolved; keep nodes separate pending explicit evidence
+     Facts retain their own TENTATIVE/FIRM/CONFIRMED confidence; checks never set it.
 ```
 
 ---
@@ -1582,7 +1551,7 @@ CHECKLIST — Execute after Phase 2:
 ## §41. Person Investigation Output Format
 
 ### Per-Person Report Structure
-When investigating a person, use this output format instead of the general output format (§2.2 in SKILL.md). Render all labels in the user's language (e.g., "CONFIRMED PROFILE" -> "PERFIL CONFIRMADO" for Spanish-speaking users), per the Language Adaptation Rule in SKILL.md:
+When investigating a person, use this output format instead of the general output format (§2.2 in SKILL.md). Render labels in the user's language; use "PROFILE" unless the canonical identity gate has passed. Per-fact confidence follows §2.1/§2.3 and remains separate from identity and freshness:
 
 ```
 PERSON INVESTIGATION
@@ -1590,7 +1559,7 @@ Target: [Full Name]
 Date: [UTC ISO 8601]
 Source Methodology: Agent's web_search + web_scrape capabilities (no authenticated access)
 
-CONFIRMED PROFILE:
+PROFILE [identity: gate passed / unresolved]:
   Name: [full name]
   LinkedIn: [URL or "Not found"]
   Location: [city, country]
@@ -1599,13 +1568,15 @@ CONFIRMED PROFILE:
 DATA WITH VERIFIABLE SOURCES:
   1. [Data point]
      Source: [exact URL]
-     Method: [web_search query / web_scrape URL / http_request API]
+     Method: [real scrape/read / API response; SERP only for discovery]
      Confidence: [LEVEL]
+     Freshness: [FRESH | CURRENT | STALE | HISTORICAL | UNKNOWN]
 
   2. [Data point]
      Source: [exact URL]
-     Method: [web_search query / web_scrape URL / http_request API]
+     Method: [real scrape/read / API response; SERP only for discovery]
      Confidence: [LEVEL]
+     Freshness: [FRESH | CURRENT | STALE | HISTORICAL | UNKNOWN]
 
    ... (one entry per verified fact)
 
@@ -1613,24 +1584,29 @@ UNVERIFIABLE DATA:
    - [data point]: No verifiable public source found
 
 DISCARDED PROFILES (false positives):
-   - [Profile URL/Name]: Reason for discard [wrong company, wrong location, etc.]
+   - [Profile URL/Name]: Explicit separating evidence and source [not score alone]
 
 ADDITIONAL FINDINGS:
    - [any relevant finding: social accounts, publications, etc.]
 
 INVESTIGATION NOTES:
-   - [limitations found, data that requires authenticated access, etc.]
+   - [limitations found, data that requires authenticated access, unresolved contradictions]
 ```
 
 ### Profile Match Confidence Matrix
-| Signals Matched | Confidence | Label |
-|---|---|---|
-| Name only (1 source) | TENTATIVE | CANDIDATE |
-| Name + 1 context signal (2 sources) | FIRM | PROBABLE |
-| Name + 2+ context signals (3+ sources) | CONFIRMED | CONFIRMED |
-| Name + photo + context (multiple sources) | CONFIRMED | VERIFIED |
 
-(Localize labels into the user's language — e.g., CANDIDATE -> CANDIDATO, VERIFIED -> VERIFICADO — per the Language Adaptation Rule.)
+This matrix governs candidate matches, not the confidence of individual facts. Fact confidence follows §2.1/§2.3 independently. A high ERG score or many matching attributes never confirms identity by itself.
+
+| Evidence State | Identity Label | Merge Allowed? | Fact Confidence |
+|---|---|---|---|
+| One source or unverified candidate | TENTATIVE / CANDIDATE | No | Per independent-source rubric, at most TENTATIVE |
+| Name/context similarity without the identity gate | UNRESOLVED / POSSIBLE | No | Independent of match score |
+| 3 independent weak signals, no unresolved contradiction | GATE PASSED / LINKED | Only gate-supported evidence | Independent of identity |
+| 1 directly observed strong + 1 independent weak, no unresolved contradiction | GATE PASSED / LINKED | Only gate-supported evidence | Independent of identity |
+| Explicit separating evidence | DIFFERENT | No | Facts about each entity graded separately |
+| Shared email/photo/phone or reused identifier without binding | INSUFFICIENT | No | Never automatic CONFIRMED |
+
+Same publisher/base database counts as one source. T5/T6 alone remains TENTATIVE. Freshness is recorded separately and does not change identity linkage.
 
 ## 59. Git History Identity Archaeology
 
@@ -1657,6 +1633,6 @@ Repository history keeps identity evidence that web profiles clean up: the mailb
 - Deleted work survives: a commit stays reachable through any fork that retained the sha, and unlisted secret gists remain readable by URL while the link stays unshared.
 
 ### 59.5 Grading and ethics
-- Never authenticate with a recovered credential — not even once, not even read-only. Validate the shape with `references/validators.md` and handle the rest under the disclosure rules in `references/reporting-bugbounty.md`.
+- Never authenticate with a recovered credential unless the separately authorized, read-only validation gate in `references/validators.md` is satisfied. Otherwise validate only the shape locally and handle disclosure under `references/reporting-bugbounty.md`.
 - Report the three layers separately: the commit-mailbox claim, the noreply-id linkage and each corroboration. Self-asserted profile text is the weakest layer; a commit sha, a stable id and a matching organisation roster are stronger.
 - Attach the commit sha as the evidence pointer for every claim, so the reader can re-check the exact line that supports it.

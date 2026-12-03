@@ -1,10 +1,5 @@
 # Investigation Protocols Reference
 
-> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
-> **Canonical location:** `references/investigation-protocols.md`
-
----
-
 ## §42. Contradiction Resolution Protocol
 
 When two or more sources of similar reliability provide conflicting information, follow this protocol instead of silently choosing one:
@@ -16,13 +11,17 @@ A contradiction exists when:
 - The contradiction cannot be resolved by entity disambiguation (e.g., different people with the same name)
 
 ### §42.2 Resolution Rules
-| Scenario | Resolution |
+A source's tier or date informs review priority; neither automatically wins. Preserve both claims and their temporal context until direct evidence resolves the conflict.
+
+| Scenario | Handling |
 |---|---|
-| T1 vs T2+ conflict | T1 wins, unless T1 source is >3 years older. Flag the T2+ data as "unconfirmed alternative" |
-| Same-tier, different dates | Most recent source wins. Flag older data as "superseded by newer source" |
-| Same-tier, same date | Report BOTH with a "CONTRADICCIÓN" flag. Let the human investigator decide |
-| T3 vs T4 conflict | T3 wins by default. If T4 has specific counterevidence, flag for manual review |
-| Quantitative vs qualitative | Quantitative data (numbers, dates, URLs) takes precedence over qualitative descriptions |
+| T1 vs T2+ conflict | Record both; prefer neither automatically. Verify provenance, scope, and as-of dates; mark UNRESOLVED unless direct evidence settles it. |
+| Same-tier, different dates | Determine whether the values describe different time periods. If yes, report a dated transition; if not, mark UNRESOLVED. |
+| Same-tier, same date | Report both with an UNRESOLVED contradiction; identify what evidence would settle it. |
+| T3 vs T4 conflict | Tier does not settle the claim. Inspect provenance/counterevidence and mark UNRESOLVED if the conflict remains. |
+| Quantitative vs qualitative | Prefer neither automatically. Check whether they measure the same thing in the same period; numbers can be wrong or descriptions incomplete. |
+
+**Resolved** requires a directly observed primary update, an authoritative correction, or evidence showing the claims concern different entities/time periods. Record the settling source and rationale. Never write "T1 wins" or "newest wins" without that evidence.
 
 ### §42.3 Reporting Format
 When a contradiction is found, include in the report:
@@ -31,14 +30,16 @@ When a contradiction is found, include in the report:
   Attribute: [conflicting field, e.g., "current employer"]
   Source A: [value] → [URL] (Tier: [X], date: [date])
   Source B: [value] → [URL] (Tier: [Y], date: [date])
-  Resolution: [what was chosen and why]
-  Confidence: DOWNGRADED to [level] due to contradiction
+  Status: [UNRESOLVED | RESOLVED]
+  Resolution evidence: [settling source/rationale, or "none yet"]
+  Confidence: [level under §2.1/§2.3; do not force a winner]
+  Settling evidence needed: [specific observation that would resolve it]
 ```
 
 ### §42.4 Common Contradiction Patterns
 1. **Employer mismatch**: LinkedIn says Company A, GitHub says Company B, personal website says Company C → Check dates. Each may be valid for a different time period.
 2. **Location mismatch**: Profile says City A, IP geolocation says City B → Person may have relocated, or VPN/proxy detected.
-3. **Name spelling**: Different sources spell the name differently → Use the spelling from the most official source (T1 > T2 > T3).
+3. **Name spelling**: Different sources spell the name differently → record variants and provenance. Prefer a spelling only when a directly observed primary record for the same entity establishes it; otherwise preserve both.
 4. **Domain ownership**: RDAP says Owner A, website says Owner B → Domain may have been transferred. Check RDAP dates vs website content dates.
 
 ---
@@ -61,7 +62,7 @@ Every search result receives a quality score (0-100) BEFORE being incorporated i
 
 **Score thresholds:** see §43.2 (canonical table — do not duplicate here).
 
-**Cross-Referencing Engine (automatic):** When a finding scores 60+, automatically search for 2 corroborating sources before reporting. Use the finding's key data (name, email, phone, domain) as query terms across different engines. If corroboration found → upgrade confidence. If not found → maintain current confidence and note 'single-source finding'.
+**Cross-Referencing Engine (automatic):** when a material finding needs corroboration, search across independent publishers and evaluate the new evidence under `SKILL.md` §2.1/§2.3. A corroboration search never upgrades confidence by itself; record failed or blocked searches as coverage gaps.
 
 ### §43.1 Quality Criteria (per search result)
 | Criterion | Pass | Fail |
@@ -94,17 +95,21 @@ After each query batch completes:
 The most dangerous AI hallucination in OSINT is fabricating URLs that were never visited. This gate prevents it.
 
 ### §44.1 Mandatory Rule
-**A URL may be cited as a source ONLY IF it appears in one of these logs:**
-1. `web_scrape` call history (URL was passed to the agent's page scraper and content was returned)
-2. `web_search` result list (URL appeared as a search result with snippet)
-3. Direct API response (URL was returned by an API call via `http_request`, e.g., crt.sh, RDAP)
-4. Extended capability response (URL returned by MCP tool, e.g., Shodan, VirusTotal)
+**Discovery and verification are separate.** A URL found in a SERP is a lead; only a real scrape/read, authorized direct API response, or preserved source content from an authorized archive/third-party capture returning the claim in context verifies it. Any direct target request must first satisfy the active-mode gate in `SKILL.md` §1; archived or third-party evidence does not authorize new target traffic.
+
+**A URL may support a verified finding ONLY IF one of these logs contains the returned content:**
+1. `web_scrape`/page-read history authorized under §1 (the page returned content containing the claim in context)
+2. Direct API response authorized under §1 when it contacts the target (`http_request`, e.g., a third-party CT/RDAP service)
+3. Extended-capability response that includes preserved source content (e.g., an authorized MCP lookup or archive capture)
+
+`web_search` results and SERP snippets are discovery only, even when a snippet repeats the claim. Cite a SERP observation as an unverified search result; do not present the underlying URL as content-verified until it is read.
 
 ### §44.2 URL Citation Audit Trail
 For every URL cited in a report, maintain:
 ```
 URL: [exact URL cited]
-First seen: [web_search result / web_scrape call / API response]
+First seen: [web_search result — discovery only / web_scrape call / API response]
+Content verification: [real read returned claimed content in context / not verified]
 Visit timestamp: [UTC ISO 8601]
 Content extracted: [first 100 chars of relevant content from the page]
 Hash of extraction: [for reproducibility]
@@ -117,11 +122,11 @@ NEVER cite these types of URLs unless explicitly visited:
 - URLs that appear plausible but were never verified (e.g., `company.com/team` that was assumed to exist)
 - Redirected URLs where the final destination was not verified
 
-### §44.4 Stale URL Handling
+### §44.4 Unavailable URL Handling
 If a URL that was previously valid now returns 404/403:
-1. Try `archive.today` and Wayback Machine for cached version
-2. If cached version found, cite the archive URL instead with note: "original URL now returns [status]; archived version accessed on [date]"
-3. If no cache exists, flag the finding as STALE and consider downgrading confidence
+1. Try `archive.today` and Wayback Machine for a cached version.
+2. If a cached version is found, cite the archive URL with the original status and archive access date.
+3. Record the live URL as unavailable. Transport failure does not establish staleness or reduce confidence; keep the claim's prior confidence and classify currentness separately under §45. For dynamic claims, seek independent current verification before describing them as current. If none exists, report the last observed value with its as-of date and the access failure.
 
 ### §44.5 Source Content Verification
 
@@ -147,35 +152,36 @@ The URL Validation Gate (§44.1) ensures URLs were visited. This extension ensur
 
 ## §45. Source Freshness Automation
 
-Automated handling of source age to prevent reporting outdated intelligence as current.
+Automated handling of source age to prevent reporting outdated intelligence as current. **Freshness is not confidence:** an old source can support a durable fact, and a fresh source can be wrong.
 
 ### §45.1 Freshness Classification
 | Age | Classification | Default Action |
 |---|---|---|
-| < 6 months | FRESH | No action needed; full confidence allowed |
-| 6 months - 2 years | CURRENT | Note date in finding; no automatic downgrade |
-| 2 - 5 years | STALE | Apply -1 confidence level (CONFIRMED → FIRM, FIRM → TENTATIVE); note "source is [age] old" |
-| > 5 years | HISTORICAL | Cap at TENTATIVE; note "source is historical, current status may differ" |
-| Date unknown | UNKNOWN | Cap at TENTATIVE; attempt to determine date from content clues |
+| < 6 months | FRESH | Record date; no automatic confidence change |
+| 6 months - 2 years | CURRENT | Note date; no automatic confidence change |
+| 2 - 5 years | STALE | Re-verify before presenting a dynamic claim as current; durable facts keep their confidence |
+| > 5 years | HISTORICAL | Report with as-of date; do not downgrade a durable fact solely for age |
+| Date unknown | UNKNOWN | Record date unknown and attempt to establish it; do not downgrade solely for missing date |
 
-### §45.2 Corroboration Override
-A STALE or HISTORICAL source can retain its original confidence IF:
-- A more recent source (< 2 years) independently corroborates the finding
-- The finding is a durable fact unlikely to change (e.g., university graduation, historical employment)
-- The source is from T1 tier (official/government records)
+### §45.2 Confidence Versus Currentness
+- Grade each fact under SKILL.md §2.1/§2.3 using source count, independence, direct observation, provenance, and tier quality.
+- Record freshness separately as FRESH/CURRENT/STALE/HISTORICAL/UNKNOWN.
+- Durable facts (e.g., graduation, a dated historical role, a past registration) may retain CONFIRMED confidence even when historical.
+- Dynamic facts (current employer, active service, current ownership, live infrastructure) require recent verification before being described as current. If not reverified, report the historical value and its as-of date, not a fabricated current status.
+- A contradiction is handled under §42 as UNRESOLVED; source age or tier does not automatically resolve it.
 
 ### §45.3 Freshness in Automated Workflows
 When the AI agent processes search results:
-1. Extract publication/capture date from each result
-2. Classify freshness per the table above
-3. Apply confidence adjustments automatically
-4. Prioritize FRESH and CURRENT sources for deepening
-5. Flag STALE and HISTORICAL sources for human review if they are the only source for a finding
+1. Extract publication/capture date and the date the claim describes.
+2. Classify freshness per the table above.
+3. Grade fact confidence separately under §2.1/§2.3.
+4. Prioritize FRESH and CURRENT sources for dynamic claims and deepening.
+5. Flag STALE/HISTORICAL/UNKNOWN dynamic claims for re-verification, not automatic confidence downgrade.
 
 ### §45.4 Temporal Context Preservation
 When reporting findings, always include temporal context (render labels in the user's language, per the Language Adaptation Rule in SKILL.md):
 ```
-Data: [value] | Source: [URL] (published: [date]) | Freshness: [FRESH/CURRENT/STALE/HISTORICAL/UNKNOWN] | Note: [explanation if STALE]
+Data: [value] | Source: [URL] (published: [date]) | As of: [date/period] | Freshness: [FRESH/CURRENT/STALE/HISTORICAL/UNKNOWN] | Confidence: [level per §2.1/§2.3] | Note: [currentness limitation]
 ```
 
 ### §45.5 Temporal Hallucination Guard
@@ -189,8 +195,8 @@ AI agents frequently hallucinate temporal relationships — presenting historica
    - RIGHT: "The company used AWS as of 2022 (source: [URL], not verified since)"
 3. Dynamic data (employees, revenue, tech stack, IP addresses, phone carrier) MUST be flagged:
    - "NOTE: Source is from [date]. Current status may differ."
-4. When combining sources of different ages, ALWAYS use the most recent source as authoritative (exception: older T1 sources may override newer T4 sources for factual claims)
-5. Profile data from social media has implicit expiry: employment status >2 years old without recent update = TENTATIVE
+4. When combining sources of different ages, preserve each claim's as-of date. Do not automatically prefer the newest or highest-tier source; determine whether they describe different periods and apply §42 to any unresolved conflict.
+5. Social-media employment data more than 2 years old may describe a historical role. Re-verify before calling it current; age alone does not downgrade a durable biographical fact.
 
 ---
 
@@ -211,7 +217,7 @@ AI agents frequently hallucinate temporal relationships — presenting historica
 
 ### 46.2 Investigation Adjustments (2+ adversarial signals detected)
 
-- Upgrade confidence requirements: 3+ independent sources minimum for FIRM
+- When 2+ adversarial signals are detected, keep the canonical thresholds in `SKILL.md` §2.1/§2.3 and add an independence/provenance review. Do not claim an identity merge or upgrade confidence without that review; contradictory evidence remains unresolved under §42.
 - Activate temporal analysis: plot ALL events on timeline, check for impossible sequences
 - Cross-validate photos: reverse image search ALL profile pictures
 - Verify account ages: check creation dates on Twitter, GitHub, LinkedIn
@@ -271,55 +277,24 @@ NOT legal advice — awareness only. Assess target jurisdiction before person in
 1. **Entity Extraction** — Parse request → extract all named entities
 2. **Entity Graph** — Create initial graph with known relationships
 3. **Priority Ordering** — Corporate first → key persons → infrastructure
-4. **Parallel Candidate Phase** — Broad Passive Collection for ALL entities simultaneously
+4. **Candidate Phase** — Broad passive collection within the concurrency, query-budget, and per-source rate limits in `SKILL.md` Step 0.3; never exceed the two-sub-agent cap
 5. **Correlation Phase** — Cross-link: shared domains, phones, email patterns, temporal proximity
 6. **Recursive Deepening** — New entities → add to graph. Max depth: 2. Circuit breaker: stop at 10 entities or yield drop
-7. **Merge** — ONE consolidated report with per-entity sections + "Relationship Map". Cross-contamination ban (§0.4 rule 8) applies rigorously.
+7. **Merge** — ONE consolidated report with per-entity sections + "Relationship Map". The cross-contamination ban (Step 0.4 rule 8 in `SKILL.md`) applies rigorously.
 
 ---
 
 ## §49. Machine-Readable Output (JSON Schema)
 
-> **DRY Note:** For the complete investigation result schema with staleness tracking, blocked sources, and the investigation resume protocol, see §50 (Result Persistence Layer) in `references/reporting-bugbounty.md`.
+> **DRY Note:** §50 in `references/reporting-bugbounty.md` is the sole canonical JSON schema. Do not persist a second finding schema here.
 
-When structured data is requested or for integration with downstream tools:
+When structured data is requested or for integration with downstream tools, emit the §50 schema unchanged:
 
-```json
-{
-  "investigation": {
-    "id": "uuid-v4",
-    "type": "person_investigation|org_recon|domain_intel|email_phone|...",
-    "target": "string",
-    "mode": "investigative|recon",
-    "started_at": "ISO8601",
-    "completed_at": "ISO8601",
-    "agent_capabilities": {"web_search": true, "web_scrape": true, "...": "..."},
-    "query_budget": {"used": 25, "total": 25}
-  },
-  "findings": [
-    {
-      "id": "finding-uuid",
-      "asset_key": "sub:api.example.com|person:John+Doe|phone:+1234...",
-      "category": "SECRET_LEAK|SOCIAL_ACCOUNT|CREDENTIAL|...",
-      "confidence": "tentative|firm|confirmed",
-      "severity": "info|low|medium|high|critical",
-      "source_tier": "T1|T2|T3|T4|T5|T6",
-      "data": {"key": "value"},
-      "evidence": {"url": "https://...", "visited": true, "timestamp": "ISO8601"},
-      "source_provenance": ["query → result URL → extracted data"],
-      "cross_references": ["finding-id-2"],
-      "stale": false,
-      "staleness_notes": null
-    }
-  ],
-  "false_positives_discarded": [{"description": "string", "url": "source URL", "reason": "name_collision|wrong_location|outdated|irrelevant|blocked"}],
-  "blocked_sources": [{"domain": "example.com", "block_type": "CLOUDFLARE|403|429|503|JS_CHALLENGE", "attempts": 2, "fallback_used": "Google cache dork"}],
-  "investigation_notes": [],
-  "next_steps": []
-}
-```
+- `meta` carries investigation type, target, mode, timestamps, capabilities, degraded mode, query log, completed batches, blocked sources, and circuit-breaker state.
+- Each `findings[]` record carries the §50 confidence, freshness, `as_of`, identity-linkage, source provenance, independence, root-cause, and corroboration fields.
+- `false_positives_discarded`, `blocked_sources`, `investigation_notes`, and `next_steps` retain their §50 shapes.
 
----
+This section is a routing contract, not an alternative schema. Validate generated JSON against §50 before delivery.
 
 ## §51. Anti-Block & Source Resilience Protocol
 
@@ -342,10 +317,10 @@ Check on every `web_scrape`/`http_request` response. See `references/regex-catal
 ```
 BLOCK DETECTED on [SOURCE]
 STEP 1 — Retry once (wait min_interval from rate table)
-STEP 2 — Google Cache / SERP extraction: site:[domain] "[data]"
-STEP 3 — Alternative source rotation (see matrix below)
+STEP 2 — SERP discovery: `site:[domain] "[data]"` (record snippet as unverified lead only)
+STEP 3 — Alternative authorized source (see matrix below)
 STEP 4 — Archive: archive.today or Wayback Machine
-STEP 5 — Mark BLOCKED, continue with remaining plan
+STEP 5 — Mark BLOCKED and continue with the remaining plan; stop if no authorized alternative exists
 ```
 
 ### 51.3 Source Fallback Matrix
@@ -355,7 +330,7 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 | Primary | Fallback 1 | Fallback 2 | Fallback 3 |
 |---|---|---|---|
 | TrueCaller | Google dork snippets | NumLookup | Sync.me |
-| crt.sh | Google dork `site:crt.sh` | Google cache | SecurityTrails cert |
+| crt.sh | Google/Bing SERP `site:crt.sh` | Wayback/CDX | Another certificate-transparency source |
 | Shodan InternetDB | FOFA | ZoomEye | CriminalIP |
 | RDAP | whois.com via web_scrape | iana.org | Registrar WHOIS |
 | HudsonRock | web_scrape on page | Google dork | Skip |
@@ -368,8 +343,8 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 
 | Source | Max Requests | Min Interval | On 429/503 | On CAPTCHA/403 |
 |---|---|---|---|---|
-| Google/Bing Search | 15/batch | 3s | Back off 2s→4s→8s→skip | Switch dork strategy |
-| crt.sh | 5/investigation | 10s | Wait 30s, retry once | Google cached dork |
+| Google/Bing Search | 15/batch | 3s | Back off 2s→4s→8s→skip | Use an authorized alternative source or stop; no CAPTCHA bypass |
+| crt.sh | 5/investigation | 10s | Wait 30s, retry once | Wayback/CDX or authorized CT alternative |
 | Shodan InternetDB | 20 IPs | 1s | Exponential backoff | FOFA/ZoomEye |
 | RDAP | 10 domains | 2s | Wait 10s, retry | whois.com scrape |
 | HudsonRock | 3/sec | 0.4s | Wait 5s, retry | Skip |
@@ -377,7 +352,7 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 | GitHub Search | 10 queries | 5s | Wait 60s | `site:github.com` dork |
 | archive.today | 3 captures | 30s | Wait 60s | Wayback Machine |
 | web_scrape (any) | 5 concurrent | 2s/domain | Exponential backoff | Mark domain BLOCKED |
-| Wayback CDX | 10 queries | 1s | Wait 30s | Google cache |
+| Wayback CDX | 10 queries | 1s | Wait 30s | archive.today |
 | VirusTotal | 4/min | 15s | Wait 60s | Skip |
 
 **Universal rules:** First request: observe response time; if >3s add 2s delay. Per-domain max 10 requests/60s. 3 consecutive zero-results to any source → BLOCKED. Never retry blocked source more than once per phase.
@@ -386,9 +361,9 @@ STEP 5 — Mark BLOCKED, continue with remaining plan
 
 Track during investigation: response time, success rate, block type. 3 failures across investigation → BLOCKED for remainder. 3+ consecutive slow responses (>5s) → DEGRADED. Include in investigation report notes.
 
-### 51.6 Cache & Archive Aggressive Strategy
+### 51.6 Cache & Archive Strategy
 
-Before declaring "no data found": archive.today → Wayback Machine → SERP intermediaries (`"[target] site:[blocked-domain]"`, Bing results). Google `cache:` and Bing cache links were retired (2024) — see §51.2. Apply Source Freshness rules (§45) to archived data.
+Before declaring "no data found", check archive.today → Wayback Machine → SERP intermediaries (`"[target] site:[blocked-domain]"`, Bing/Google results). Google `cache:` and Bing cache links were retired in 2024; do not list them as fallbacks. SERP snippets are discovery only and do not verify archived or live content (§44). Apply Source Freshness rules (§45) to archived data and preserve capture dates.
 
 ---
 
@@ -412,28 +387,30 @@ Multiple AI agents on same investigation. Advanced — most investigations use s
 
 | Type | Agent 1 | Agent 2 |
 |---|---|---|
-| Full Org Recon | Domain/subdomain infra (§3, §7) | People/social (§1, §5) |
-| Deep Person + Org | Person investigation (§1, §40) | Organization recon (§2) |
-| Threat Actor | Infrastructure mapping (§7, §13) | Social/media (§5, §18) |
-| Supply Chain | Package analysis (§35) | Domain + breach (§3, §14) |
+| Full Org Recon | Domain/subdomain infrastructure (`recon` §7) | People/social (`people` §18, §33, §34, §40–41); add `identity` §9–16 only as needed |
+| Deep Person + Org | Person investigation (`people` §18, §33, §34, §40–41) | Organization recon (`recon` §7), then `identity` §9–16 only as needed |
+| Threat Actor | Infrastructure mapping (`recon` §7) | Social/media (`people` §18); add `phishing` §25–27 + `breach` §15–16 for infrastructure |
+| Supply Chain | Package analysis (`phishing` §35) | Domain + breach (`breach` §14/§16) |
+
+Resolve every section number through the global namespace in `SKILL.md` §0/§3; the owner files above are authoritative.
 
 ### 52.4 Constraints
 
-- Max 3 agents per investigation
-- Each agent runs Steps 0.1–0.5 independently
-- Merge only at Phase 4 (Reporting) — no intermediate sharing
-- Disagreement → downgrade by one level + flag for human review
+- Max 2 concurrent sub-agents plus one coordinator; depth 1. The coordinator does not count as a sub-agent.
+- The coordinator owns the shared plan, budget, state handoffs, and merge under `SKILL.md` Step 0.3; each sub-agent owns only its assigned work unit and writes a separate result file.
+- Merge at the coordinator's checkpoints; share only task-scoped context and validated findings through the coordinator, never duplicate the full investigation state in every agent.
+- Apply §42 to disagreements and flag them for review; never downgrade automatically. Lower only claims whose evidence is directly contradicted or whose provenance/independence fails the canonical confidence gates.
 
 ---
 
 ### §52.5 Execution Plans by Investigation Type
 
 > **DRY Note:** Ready-to-execute query plans are NOT duplicated here. Use the canonical templates:
-> - **Person investigations:** §40.6 (Pre-Built Query Template Library: Quick/Standard/Deep) and the Native-Only Playbooks in `references/people-investigation.md`
+> - **Person investigations:** §40.6 (Pre-Built Query Template Library: Quick/Standard/Deep) and the Native-Only Capability Substitutions in `references/people-investigation.md`
 > - **All other investigation types:** the adaptive plan template and parallel-batch rules in SKILL.md Step 0.3
-> - **Country-specific pivots:** §40.6.5 (person-specific) and §22.3/§22.4 in `references/crypto-threat-darkweb.md` (corporate/general)
+> - **Country-specific pivots:** `references/people-investigation.md` §40.6.5 (person-specific) and §22.3/§22.4 in `references/crypto-threat-darkweb.md` (corporate/general)
 > - **Sub-investigation spawning triggers, budgets, and constraints:** SKILL.md Step 0.3 (canonical table)
-> - **Per-source rate limits:** §51.4 below
+> - **Per-source rate limits:** §51.4 above
 
 ---
 
@@ -447,11 +424,11 @@ Problem-first reference for failed or degraded investigations. Diagnose by sympt
 
 ### Registry reports MISSING web_search
 - **Cause:** the runtime exposes browsing only as a browser tool, not a callable search.
-- **Solution:** declare the gap, then fall back to LEVEL 3 (Step 0.0.D): locate public search UIs, extract via web_scrape. If web_scrape is also missing, stop — per the Gap Handling rules, OSINT is not possible; tell the user exactly what to enable.
+- **Solution:** declare the gap, then fall back to LEVEL 3 (§60.4): locate public search UIs, extract via web_scrape. If web_scrape is also missing, stop — per the Gap Handling rules (§60.3), OSINT is not possible; tell the user exactly what to enable.
 
 ### Sources return 403 / CAPTCHA / consent walls
 - **Cause:** anti-bot or regional blocking (see §51).
-- **Solution:** run the block-detection patterns (`references/regex-catalog.md`, Anti-Bot section) on the scraped page; switch to the source's fallback in `references/sources.md`; rotate to Tier 1 equivalents; never hammer a blocked source (rate limits, §51.4). Treat 401/403/429/CAPTCHA/login-walls as a **stop signal**, not a challenge — the documented escalation order is: slow down + identify → official API/RSS/export → documented authorization → stop. Stealth plugins, fingerprint spoofing, proxy rotation, and CAPTCHA solvers are prohibited.
+- **Solution:** run the block-detection patterns (`references/regex-catalog.md`, Anti-Bot section) on the scraped page; switch to the source's fallback matrix in §51.3 and use `references/sources.md` for access tiers; rotate to Tier 1 equivalents; never hammer a blocked source (rate limits, §51.4). Treat 401/403/429/CAPTCHA/login-walls as a **stop signal**, not a challenge — the documented escalation order is: slow down + identify → official API/RSS/export → documented authorization → stop. Stealth plugins, fingerprint spoofing, proxy rotation, and CAPTCHA solvers are prohibited.
 
 ### Agent skipped Step 0.0 and started searching immediately
 - **Cause:** the user's message looked like a single simple lookup, so the router was treated as optional.
@@ -462,8 +439,8 @@ Problem-first reference for failed or degraded investigations. Diagnose by sympt
 - **Solution:** apply §42 (contradiction resolution) and §33.2 downgrade rules; any T5/T6-only claim stays TENTATIVE; re-derive provenance chains (§2.2). Run the circular-reporting check: order the publication dates of every corroborating source; if one predates the rest and the others share phrasing (or a copied typo), you have ONE source wearing N hats.
 
 ### secret_scan.py returns nothing on a file full of secrets
-- **Cause:** encoding not UTF-8, file >10 MB (skipped), or secrets only match context-conditional catalog patterns that are catalog-only by design.
-- **Solution:** check stderr for `skipped` warnings; re-run per file; consult the catalog for the contextual variants the scanner intentionally omits.
+- **Cause:** file >10 MB, a pruned directory (`.git`, `node_modules`, `dist`, `build`, etc.), invalid UTF-8 replaced during decoding, or secrets matching context-conditional catalog patterns that are catalog-only by design. Invalid encoding alone is not a coverage skip, but replacement characters can affect a match.
+- **Solution:** check stderr for `skipped`/`coverage incomplete` warnings; pruned directories and skipped files produce exit `3`, not a clean scan. Re-run against explicitly selected in-scope files; consult the catalog for contextual variants the scanner intentionally omits.
 
 ### Skill loads but output ignores the §2.2 citation format
 - **Cause:** instructions buried — the model read the router but not the framework.
@@ -489,7 +466,7 @@ Every analytic judgment carries a likelihood from a fixed ladder — never inven
 | Very likely | highly likely, almost certain | ~85% |
 | Almost certain(ly) | near certainty | ~95% |
 
-Rules: (1) never express 0% or 100% certainty from open sources; (2) probability (what happened) is graded separately from confidence (why we think so); (3) the word "possible" is banned from conclusions — everything is possible; the ladder exists to force discrimination.
+Rules: (1) never express 0% or 100% certainty from open sources; (2) probability (what happened) is graded separately from confidence (why we think so); (3) do not use vague qualifiers such as "possible" in conclusion prose — use the fixed ladder to force discrimination. Controlled candidate/identity status fields may retain explicit `POSSIBLE` as a non-conclusion label.
 
 ### §56.2 Claim Taxonomy in Reporting
 
@@ -513,7 +490,7 @@ Before delivering: Who / What / When / Where / Why / How — each answered or ex
 
 ### §56.5 Counter-Evidence Protocol
 
-For each key finding: formulate the opposing hypothesis, search for evidence that supports it, and document the search. If nothing credible is found, confidence may be upgraded — the upgrade is justified by the failed disconfirmation, not by repetition of the original sources.
+For each key finding: formulate the opposing hypothesis, search for evidence that supports it, and document the search. A failed disconfirmation can inform the assessment but does not create a new source or automatically upgrade confidence; upgrades still require the §2.1/§2.3 source/quality threshold.
 
 ### §56.6 Independence Test
 
@@ -523,19 +500,20 @@ Before counting a second source as corroboration: **would source B still exist i
 
 | Evidence | Linkage strength |
 |---|---|
-| Exact username match across platforms (distinctive handle) | High |
-| Same email in breach data + platform registration | High |
-| Similar username + shared metadata (bio fragments, linked photos) | Medium |
-| Co-occurring infrastructure (same IP/host at same time) | Medium |
-| Temporal correlation of account creation | Low–Medium |
+| Stable identifier directly observed and bound to the subject (e.g., verified platform ID or government-ID-linked record) | Strong candidate; still requires the canonical gate |
+| Exact username match across platforms | Weak-to-medium; distinctiveness and binding matter |
+| Same email in breach data + platform registration | Weak until directly bound; shared/recycled risk |
+| Similar username + shared metadata (bio fragments, linked photos) | Weak-to-medium; shared/template risk |
+| Co-occurring infrastructure (same IP/host at same time) | Weak-to-medium; shared networks are non-unique |
+| Temporal correlation of account creation | Weak |
 | Generic username (`admin`, `test`, `john123`) | Excluded from linkage entirely |
 
-Any linkage above FIRM requires ≥2 independent sources from different classes in this table; manually spot-check 10–20% of bulk correlations before trusting an automated merge.
+Before any merge, apply the identity gate in `references/people-investigation.md` §33; record source IDs/independence groups and keep fact confidence under `SKILL.md` §2.1/§2.3 separate from identity. Manually spot-check 10–20% of bulk correlations before trusting an automated candidate merge.
 
 ### §56.7 Anti-Patterns
 
 - **Source laundering:** "multiple sources say X" when all cite one origin. Trace citations to the primary; cite only the primary plus independent confirmations.
-- **Currency confusion:** treating old data as current. Every source gets an access date at citation time; §45's decay table governs when it expires.
+- **Currency confusion:** treating old data as current. Every source gets an access date at citation time; §56.8's re-verification windows and §45's freshness classification determine whether a claim can be described as current. Age alone does not downgrade a durable fact.
 - **Pivot drift:** a chain of five 90%-confident pivots compounds to ~59% — worse than a coin flip. Re-anchor from a primary source after any chain longer than three hops.
 
 ### §56.8 Per-Datatype Decay Table
@@ -555,6 +533,10 @@ Inline tag at recording time: `(src: primary|secondary, n: N, conf: high|med|low
 
 Rewrite "investigate X" into: subject + decision the user will make + settling condition. Write the negative ("what result would mean NO") before searching — a question with no possible negative answer is unfalsifiable and must be reframed. Grade every source on the Admiralty two-axis model (reliability A–F of the source *you touched*, credibility 1–5 of the specific information), recorded as e.g. `B2`.
 
+### §56.9.1 Gap-driven query planning
+
+After each collection batch, write down the decision-critical gaps, choose the cheapest query that could close the most valuable gap, and predict its outcome before running it. Record the query, the expected evidence, the observed result, and the remaining gap; retire a dead-end branch instead of repeating it with cosmetic wording changes. Negative results narrow coverage but do not establish absence. This adapts the hypothesis-testing approach in [Bellingcat, Can LLMs Supercharge Geolocations?](https://www.bellingcat.com/resources/2026/10/22/can-llms-supercharge-geolocations-our-tests-show-big-improvements-but-humans-remain-key/) for general query planning.
+
 ---
 
 ### §56.10 Base-Rate Discipline (match uniqueness)
@@ -568,14 +550,16 @@ Before elevating ANY identity match, estimate the expected number of false match
 
 This is the quantitative complement to the §33 False-Positive framework: base-rate reasoning BEFORE collection prioritizes rare attributes; §33 verifies the match AFTER.
 
+---
+
 ## §57. Advanced Collaboration Patterns
 
 ### §57.1 Swarm Recipe (bounded parallel fan-out)
 
 For large person/domain investigations with paid-actor budgets:
 
-1. Coordinator plans only — never scrapes. Partition by platform, not by technique: (a) content/transcript platforms, (b) Facebook-deep, (c) social platforms, (d) regional/TikTok, (e) deep research.
-2. Each sub-agent is pre-loaded with ALL known data (anchors, prior findings, dedup keys) and writes results to a per-task file (`task_<n>.jsonl`).
+1. Coordinator plans only — never scrapes. Partition by platform, not by technique: (a) content/transcript platforms, (b) Facebook-deep, (c) social platforms, (d) regional/TikTok, (e) deep research. These are logical work units, not five concurrent agents: run them in waves of at most 2 active sub-agents plus the coordinator, matching `SKILL.md` Step 0.3.
+2. Each sub-agent receives only its task-scoped anchors, prior findings, and dedup keys from the coordinator and writes results to a separate `task_<n>.jsonl` file; the coordinator owns state handoffs and merging.
 3. Budget caps: per-agent cost cap (e.g. $0.15) and total cap (e.g. $0.50) declared in the plan; agents abort at cap and report partials.
 4. Stagger parallel launches (5–10 s) to avoid rate-limit stacking on shared egress IPs.
 5. Merge step deduplicates cross-engine URLs grouped by platform before Phase 4 reporting.
@@ -590,7 +574,7 @@ Each insight carries: Observation → Pattern → Inference → Confidence → "
 
 ### §57.3 Dossier Depth Score (completeness gate)
 
-Weighted score for person-dossier deliverables:
+Weighted completeness score for person-dossier deliverables. Mark a dimension `N/A` when the deliverable's purpose does not require it; re-normalize the remaining weights so `N/A` does not penalize the score. Psychoprofile is `N/A` for vulnerability reports and any deliverable without a justified profiling need.
 
 | Dimension | Weight |
 |---|---|
@@ -603,7 +587,7 @@ Weighted score for person-dossier deliverables:
 | Legal / regulatory | 0.08 |
 | Physical / location | 0.07 |
 
-Gate: score ≥8/10 AND all mandatory coverage checks pass AND source diversity ≥3 independent source classes. Stopping criteria: hard cap of 3 completeness cycles; plateau detection (score delta <0.5 between cycles → stop). Diagnosis matrix: deep-but-narrow → widen entities; wide-but-shallow → deepen the top-3 dimensions; both-failed → re-plan Phase 1 anchors.
+Gate: score ≥8/10 on applicable, re-normalized dimensions AND all mandatory coverage checks for the deliverable pass AND source diversity ≥3 independent source classes when the claim type requires corroboration. Stopping criteria: hard cap of 3 completeness cycles; plateau detection (score delta <0.5 between cycles → stop). Diagnosis matrix: deep-but-narrow → widen entities; wide-but-shallow → deepen the top-3 dimensions; both-failed → re-plan Phase 1 anchors.
 
 ### §57.4 Evidence Gates for Special Content
 
@@ -612,3 +596,74 @@ Gate: score ≥8/10 AND all mandatory coverage checks pass AND source diversity 
 - **Screenshot evidence:** fabricated screenshots are built in browsers, not image editors — check layout, font rendering, and interface-version anachronisms (buttons that didn't exist on the claimed date).
 - **Reverse-image negatives:** "no reverse-image hits" ≠ unique/original — the image may simply be uncatalogued. State coverage limits of each engine used.
 - **Machine-proposed geolocation / identification (LLM vision, GeoSpy/Picarta-class):** AI output is a HYPOTHESIS — a plausible location with no evidence trail. Upgrade above TENTATIVE only after independent, human-verifiable corroboration (≥2 tier-1/2 clues matched through the §19 cascade or dated map imagery), and report tool+model+prompt version next to the claim. Bellingcat's Oct-2026 evaluation: large LLM gains, humans remain key (bellingcat.com/resources/2026/10/22/can-llms-supercharge-geolocations-our-tests-show-big-improvements-but-humans-remain-key/).
+
+---
+
+## §60. Agent Capability Registry and Degradation Contract
+
+> **Part of:** OSINT Skill v2.7.0 by Jaime Restrepo — DragonJAR
+> **Canonical location:** `references/investigation-protocols.md` §60
+> **Referenced by:** SKILL.md Step 0.0 (Agent Capability Registry)
+
+### §60.1 Capability Detection Catalog
+
+For every available tool, record its concrete name, interface, coverage, and constraints. Detect extended capabilities by both explicit tool metadata and these tool-name heuristics; a heuristic is only a candidate until the interface is verified.
+
+| Capability | Coverage | Investigation Types | Detection Heuristic |
+|---|---|---|---|
+| `shodan_query` | Port/service/CVE/banner data by IP | #2 Org Recon, #3 Domain Intel, #13 Infra Deep Dive | Tool name contains: shodan, internetdb, port_scan |
+| `virustotal_check` | URL/domain/IP/file reputation | #2 Org Recon, #3 Domain Intel, #11 Phishing | Tool name contains: virustotal, vt, url_scan |
+| `hibp_breach` | Password/email breach database | #4 Email Lookup, #6 Breach Check, #14 Dark Web | Tool name contains: hibp, breach, pwned, haveibeenpwned |
+| `dns_passive` | Passive DNS history, subdomain records | #3 Domain Intel, #13 Infra Deep Dive | Tool name contains: passive_dns, dns_history, securitytrails |
+| `ct_log` | Certificate Transparency log search | #2 Org Recon, #3 Domain Intel | Tool name contains: crt, certificate, transparency, cert |
+| `geoip_lookup` | IP geolocation (city, country, ISP) | #2 Org Recon, #3 Domain Intel, #13 Infra Deep Dive, #16 MOVINT | Tool name contains: geoip, geolocate, ip_location |
+| `image_geolocation` | AI geolocation hypotheses from images | #7 Image Geolocation | Tool name contains: picarta, geospy, image_geolocation, geolocate |
+| `reverse_image` | Reverse image search across engines | #7 Image Geolocation, #8 Image Forensics | Tool name contains: reverse_image, image_search, tineye |
+| `email_enrichment` | Email-to-profile and breach data | #4 Email Lookup, #1 Person Investigation | Tool name contains: email, epieos, holehe, clearbit |
+| `social_search` | Username/profile search across platforms | #5 Username Search, #1 Person Investigation | Tool name contains: social, username, whatsmyname, sherlock |
+
+### §60.2 Required Registry Output
+
+Render this compact registry at the start of every investigation; translate field labels at runtime under the Language Adaptation Rule while preserving the field names:
+
+```text
+AGENT CAPABILITY REGISTRY — Date: [UTC ISO 8601]
+BASE (UCI): web_search=[tool, native|mcp] | web_scrape=[...] | http_request=[... or MISSING]
+            dns_query=[... or MISSING] | code_exec=[... or MISSING] | file_write=[... or MISSING]
+EXTENDED (MCP/native): shodan_query=[... or -] | virustotal_check=[-] | hibp_breach=[-]
+            dns_passive=[-] | ct_log=[-] | geoip_lookup=[-] | image_geolocation=[-]
+            reverse_image=[-] | email_enrichment=[-] | social_search=[-]
+GAPS: [capability] → [impact on investigation]
+DEGRADATION: Missing [capability] → Type #[N] impact [HIGH/MEDIUM/LOW]; mode [FULL|PARTIAL|MINIMAL]
+MCP SERVERS: [name]: [N] tools OR None — native tools only
+```
+
+### §60.3 Gap Handling
+
+- Missing `web_search`: do not claim OSINT coverage; provide a manual research plan or stop.
+- Missing `web_scrape`: source-content verification (§44) is limited; label affected claims unverified.
+- Missing `http_request`: use authorized GET-only `web_scrape` fallbacks; skip unavailable API validators.
+- Missing `dns_query`: use an authorized DNS-over-HTTPS reader for resolution/history; record its provenance.
+- Missing `code_exec`: process small samples manually; disclose reduced scale, accuracy, and reproducibility.
+- Missing `image_analysis`: use manual visual analysis or an authorized web reader; keep machine hypotheses TENTATIVE.
+- Missing `file_write`: report in chat only and state that persistence/evidence packaging is unavailable.
+- No MCP servers: continue with verified native capabilities; do not assume API coverage that those tools lack.
+
+### §60.4 Tool Resolution Hierarchy
+
+Resolve each planned action in order: LEVEL 0 native UCI → LEVEL 1 verified MCP Extended Capability → LEVEL 2 function-calling/plugin equivalent → LEVEL 3 browser-based fallback. Find public tool UIs through available search, then use an authorized reader. Browser access is not search unless the interface actually searches; never invent a missing capability. If no tool path exists, output a manual plan and mark execution blocked.
+
+### §60.5 Capability Degradation Matrix
+
+| Missing Capability | Cannot Do Reliably | Fallback | Highest Impact Type |
+|---|---|---|---|
+| `http_request` | Direct API calls, validators, RDAP automation, bucket probes | Authorized GET-only `web_scrape`; skip validators | #2 Org Recon, #6 Breach, #13 Infra (HIGH) |
+| `code_exec` | `secret_scan.py`, regex processing at scale, structured data parsing | Manual small-sample processing with explicit limitations | #3 Domain Intel, #6 Breach (HIGH) |
+| `dns_query` | Direct DNS resolution and subdomain verification | Authorized DNS-over-HTTPS reader | #2 Org Recon, #3 Domain Intel (HIGH) |
+| `image_analysis` | Machine-assisted geolocation and EXIF analysis at scale | Manual visual analysis or authorized web tools | #7 GEOINT, #8 Forensics (MEDIUM) |
+| `file_write` | File deliverables, JSON exports, evidence packages | Chat output only; persistence unavailable | ALL (LOW) |
+| ALL Extended Capabilities | Direct Shodan/VT/HIBP/MCP API coverage | Verified native search/read interfaces | ALL (MEDIUM) |
+
+**Rule:** if the classified type has a HIGH-impact missing capability, disclose the limitation before proceeding and offer degraded mode or stop. Degradation never upgrades confidence, waives authorization, or converts a hypothesis into verified evidence.
+
+---

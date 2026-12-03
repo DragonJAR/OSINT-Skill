@@ -1,5 +1,9 @@
 # Wordlists and Probe Paths
 
+> **Use gate:** prefer passive sources first. Any target-specific request, DNS/port scan, path or bucket enumeration, fingerprint probe, or credential-related interaction requires explicit authorization for that action under `SKILL.md` §1. This file is a catalog, not permission to probe. Respect source terms and rate limits, send a truthful User-Agent, honor `Retry-After`, reduce concurrency before retrying, and stop when blocked. Do not evade CAPTCHAs, WAFs, authentication, or access controls.
+
+The counts below describe catalog entries, not a guarantee that every path exists, is safe to request, or is currently exposed. A missing path, denied response, or empty result is not evidence that a system is absent or secure.
+
 ## Swagger/OpenAPI Discovery (28 paths)
 ```
 /swagger.json
@@ -71,65 +75,71 @@ Plus `/.well-known/openid-configuration` on every alive subdomain.
 
 ## Suspicious-Port Watchlist (host-triage heuristic)
 
-When triaging a host's open ports from Shodan/InternetDB class data, these deserve immediate attention (C2 frameworks, reverse shells, proxies): `4444 5555 6666 8888 9090 1234 31337 6667 6697 8080 8443 3128 1080`. Scoring heuristics: vuln count >10 → +40, >5 → +25, >0 → +10; any malicious tag (botnet/C2) → escalate regardless of count; >20 open ports on one host → scanner-honeypot or misconfigured — verify before reporting.
+When triaging already-collected Shodan/InternetDB data, these ports merit review because they are commonly used for remote control, proxies, or development services: `4444 5555 6666 8888 9090 1234 31337 6667 6697 8080 8443 3128 1080`. An open port is not proof of malicious activity. Treat vendor vulnerability counts and tags as leads, verify them against the observed banner and an authoritative advisory, and investigate unusually broad exposure as a possible scanner artifact or misconfiguration rather than a conclusion.
 
 ## High-Risk Ports (35 services)
-| Port | Service | Severity | Why |
+
+Triage signals for already-collected data, not severity assignments. An open port alone proves neither exposure nor exploitability; validate the banner, authentication, reachability, data sensitivity and demonstrated impact under `SKILL.md` §2.4.
+
+| Port | Service | Triage | Why |
 |---|---|---|---|
-| 21 | FTP | HIGH | Credential brute-force, anonymous login |
-| 22 | SSH | HIGH | Credential brute-force, key auth bypass |
-| 23 | Telnet | CRITICAL | Unencrypted, credential brute-force |
-| 25 | SMTP | MEDIUM | User enumeration, open relay |
-| 53 | DNS | MEDIUM | Zone transfer, cache poisoning |
-| 80 | HTTP | LOW | Expected, check content |
-| 110 | POP3 | MEDIUM | Credential brute-force |
-| 143 | IMAP | MEDIUM | Credential brute-force |
-| 389 | LDAP | HIGH | Directory enumeration |
-| 443 | HTTPS | LOW | Expected, check content |
-| 445 | SMB | CRITICAL | EternalBlue, credential reuse |
-| 993 | IMAPS | MEDIUM | Credential brute-force |
-| 995 | POP3S | MEDIUM | Credential brute-force |
-| 1433 | MS SQL | CRITICAL | Database exposure |
-| 1521 | Oracle DB | CRITICAL | Database exposure |
-| 2049 | NFS | HIGH | Mount exposure |
-| 3306 | MySQL | CRITICAL | Database exposure |
-| 3389 | RDP | CRITICAL | BlueKeep, credential brute-force |
-| 5432 | PostgreSQL | CRITICAL | Database exposure |
-| 5900 | VNC | HIGH | Brute-force, no encryption |
-| 6379 | Redis | CRITICAL | No auth, write authorized_keys |
-| 8080 | HTTP Alt | MEDIUM | Admin panels, dev services |
-| 8443 | HTTPS Alt | MEDIUM | Admin panels |
-| 8888 | HTTP Alt | MEDIUM | Dev services, Jupyter |
-| 9090 | Prometheus | HIGH | Metrics exposure |
-| 9200 | Elasticsearch | CRITICAL | Data exposure, no auth |
-| 9300 | Elasticsearch | CRITICAL | Data exposure |
-| 27017 | MongoDB | CRITICAL | No auth by default |
-| 11211 | Memcached | HIGH | Amplification, data exposure |
-| 50070 | Hadoop NN | HIGH | Data exposure |
-| 10250 | Kubelet | CRITICAL | Pod exec without auth |
-| 2375 | Docker API | CRITICAL | Container takeover |
-| 2379 | etcd | CRITICAL | Cluster state and secrets |
-| 6443 | Kubernetes API | HIGH | Cluster management |
-| 4194 | cAdvisor | HIGH | Container metrics |
+| 21 | FTP | Review | Credential brute-force, anonymous login |
+| 22 | SSH | Review | Credential brute-force, key auth bypass |
+| 23 | Telnet | Review first | Unencrypted, credential brute-force |
+| 25 | SMTP | Review | User enumeration, open relay |
+| 53 | DNS | Review | Zone transfer, cache poisoning |
+| 80 | HTTP | Context | Expected, check content |
+| 110 | POP3 | Review | Credential brute-force |
+| 143 | IMAP | Review | Credential brute-force |
+| 389 | LDAP | Review | Directory enumeration |
+| 443 | HTTPS | Context | Expected, check content |
+| 445 | SMB | Review first | EternalBlue, credential reuse |
+| 993 | IMAPS | Review | Credential brute-force |
+| 995 | POP3S | Review | Credential brute-force |
+| 1433 | MS SQL | Review first | Database exposure |
+| 1521 | Oracle DB | Review first | Database exposure |
+| 2049 | NFS | Review | Mount exposure |
+| 3306 | MySQL | Review first | Database exposure |
+| 3389 | RDP | Review first | BlueKeep, credential brute-force |
+| 5432 | PostgreSQL | Review first | Database exposure |
+| 5900 | VNC | Review | Brute-force, no encryption |
+| 6379 | Redis | Review first | No auth, write authorized_keys |
+| 8080 | HTTP Alt | Review | Admin panels, dev services |
+| 8443 | HTTPS Alt | Review | Admin panels |
+| 8888 | HTTP Alt | Review | Dev services, Jupyter |
+| 9090 | Prometheus | Review | Metrics exposure |
+| 9200 | Elasticsearch | Review first | Data exposure, no auth |
+| 9300 | Elasticsearch | Review first | Data exposure |
+| 27017 | MongoDB | Review first | No auth by default |
+| 11211 | Memcached | Review | Amplification, data exposure |
+| 50070 | Hadoop NN | Review | Data exposure |
+| 10250 | Kubelet | Review first | Pod exec without auth |
+| 2375 | Docker API | Review first | Container takeover |
+| 2379 | etcd | Review first | Cluster state and secrets |
+| 6443 | Kubernetes API | Review | Cluster management |
+| 4194 | cAdvisor | Review | Container metrics |
 
 ## Always-On HTTP Checks (15 paths)
-| Path | Finding | Severity | Match Logic |
+
+These paths guide validation; the match alone is not a severity. Confirm ownership, content, sensitivity, exposure and exploitability before assigning severity.
+
+| Path | Finding | Triage | Match Logic |
 |---|---|---|---|
-| /.git/config | Git config exposed | CRITICAL | Contains [core] |
-| /.git/HEAD | Git repo exposed | CRITICAL | Contains ref: |
-| /.env | Env file exposed | CRITICAL | KEY=VALUE pairs |
-| /robots.txt | Robots file | INFO | Disallow/SAllow entries |
-| /security.txt | Security contact | INFO | Contact/Encryption/Policy |
-| /.well-known/security.txt | Security contact | INFO | Standard path |
-| /sitemap.xml | Sitemap | INFO | URL entries |
-| /wp-admin/install.php | WordPress install | HIGH | Setup page |
-| /phpinfo.php | PHP info | MEDIUM | phpinfo() output |
-| /info.php | PHP info | MEDIUM | phpinfo() output |
-| /actuator/env | Spring Boot env | CRITICAL | Property sources |
-| /actuator/heapdump | Spring Boot heap | CRITICAL | Binary download |
-| /_cat/indices | Elasticsearch indices | CRITICAL | Index listing |
-| /console | Rails console | HIGH | Debug interface |
-| /manager/html | Tomcat Manager | HIGH | Admin interface |
+| /.git/config | Git config exposed | Review first | Contains [core] |
+| /.git/HEAD | Git repo exposed | Review first | Contains ref: |
+| /.env | Env file exposed | Review first | KEY=VALUE pairs |
+| /robots.txt | Robots file | Context | Disallow/SAllow entries |
+| /security.txt | Security contact | Context | Contact/Encryption/Policy |
+| /.well-known/security.txt | Security contact | Context | Standard path |
+| /sitemap.xml | Sitemap | Context | URL entries |
+| /wp-admin/install.php | WordPress install | Review | Setup page |
+| /phpinfo.php | PHP info | Review | phpinfo() output |
+| /info.php | PHP info | Review | phpinfo() output |
+| /actuator/env | Spring Boot env | Review first | Property sources |
+| /actuator/heapdump | Spring Boot heap | Review first | Binary download |
+| /_cat/indices | Elasticsearch indices | Review first | Index listing |
+| /console | Rails console | Review first | Debug interface |
+| /manager/html | Tomcat Manager | Review first | Admin interface |
 
 ## Cloud Bucket Permutation Arsenal
 
@@ -164,11 +174,13 @@ https://{stem}.blob.core.windows.net
 ```
 
 ### Probe Technique
-1. HEAD request first
-2. 200/301 = exists (may be listable)
-3. 403 = private (exists but no access)
-4. 404 = skip (doesn't exist)
-5. GET on listable buckets to confirm data exposure
+Use only after the active-mode authorization gate. A response is specific to the requested URL, region, method, and credentials; do not infer ownership or exposure from status alone.
+
+1. Send a single HEAD request first when the provider supports it.
+2. `200`/`301` indicates a reachable endpoint, not necessarily a public bucket or listable objects.
+3. `403` is ambiguous (private, missing authorization, wrong region, or provider policy); do not claim the bucket exists or is private without corroboration.
+4. `404` is a negative result for that request, not proof that every related name or region is absent.
+5. GET only the exact object or listing already authorized; stop when access is denied.
 
 ## JS Guess Paths (13 paths)
 ```
@@ -218,8 +230,8 @@ https://{stem}.blob.core.windows.net
 | Brightcove | {name}.brightcove.com | "Not Found" |
 | Smugmug | {name}.smugmug.com | "404" |
 
-## Common-Prefix Subdomain Sweep (100+ prefixes)
-Ordered by hit-rate from real engagements:
+## Common-Prefix Subdomain Sweep (122 prefixes)
+Candidate prefixes for passive CT/DNS correlation or explicitly authorized active resolution:
 ```
 www, mail, webmail, smtp, owa, autodiscover, ftp, sftp, vpn, sslvpn,
 gateway, gp, globalprotect, citrix, fortinet, anyconnect, api, app, apps,
@@ -292,7 +304,7 @@ Railway:        {id}.up.railway.app
 DigitalOcean:   {id}.ondigitalocean.app
 ```
 
-## TXT Verification Token Patterns (40 SaaS mappings)
+## TXT Verification Token Patterns (39 SaaS mappings)
 ```
 google-site-verification=          -> Google Search Console
 v=spf1 include:_spf.google.com    -> Google Workspace
@@ -456,7 +468,7 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 - Supports HTTP/3 (QUIC) fingerprinting
 - More granular than JA3 (includes cipher ordering, extension details)
 - Tools: FoxIO `ja4`/`ja4tscan`, Huginn-Net (Rust, p0f+JA4), Zeek JA4 plugin, nDPI (JARM — a different, server-side fingerprint — uses `pyjarm`)
-- **Server-pivot fingerprints (attribute the same server across IP rotations):** JARM (active TLS probe, 62-char hash), JA3S (passive server-side TLS), favicon mmh3 hash (Shodan `http.favicon.hash:<n>` query), custom header/banner patterns (e.g. `http.html_hash:-1472705893` for Havoc). Combine: two hosts sharing JARM + favicon hash are the same service regardless of IP/ASN.
+- **Server-pivot fingerprints (clustering/attribution hypotheses across IP rotations):** JARM (active TLS probe, 62-char hash), JA3S (passive server-side TLS), favicon mmh3 hash (Shodan `http.favicon.hash:<n>` query), custom header/banner patterns (e.g. `http.html_hash:-1472705893` for Havoc). Shared JARM and favicon hashes support a same-service hypothesis, not proof: CDNs, hosting providers and reused templates can share TLS stacks, while favicons are commonly reused. Confirm ownership and common operation through the ownership gate in `references/identity-api-cloud.md` §9.3.1 and target-specific independent evidence before attributing hosts to one operator.
 
 ## Smart Query Generator v2
 
@@ -527,12 +539,14 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 
 | Engine | Strengths | Best For | Weaknesses |
 |---|---|---|---|
-| Google | Largest index, dorking support, cached pages | General OSINT, dorking, cached content | Aggressive anti-bot, CAPTCHA on rapid queries |
-| Bing | Good for older content, different index than Google | Finding pages Google misses | Smaller index, weaker dork support |
-| DuckDuckGo | Privacy-focused, less tracking | General search without CAPTCHA issues | Smaller index, no cached page viewing |
-| Yandex | Russian/indexed content, reverse image search | Eastern European OSINT, reverse image | Different relevance algorithm, may miss Western content |
-| Baidu | Chinese content index | Chinese websites, Chinese-language OSINT | Censors some content, limited English results |
-| Google Scholar | Academic publications, citations | Academic investigation, research verification | Limited to scholarly content |
+| Google | Broad index and dorking support | General OSINT and dork discovery | Aggressive anti-bot and CAPTCHA on rapid queries; Google/Bing cache links are retired |
+| Bing | Different index from Google | Finding pages Google misses | Smaller index, weaker dork support; cache links are retired |
+| DuckDuckGo | Privacy-focused, less tracking | General search | Smaller index and no cached-page viewer |
+| Yandex | Russian/indexed content, reverse image search | Eastern European OSINT, reverse image | Different relevance algorithm; may miss Western content |
+| Baidu | Chinese content index | Chinese websites and Chinese-language OSINT | Censors some content; limited English results |
+| Google Scholar | Academic publications and citations | Academic investigation and research verification | Limited to scholarly content |
+
+**Archived content:** use the Wayback Machine, archive.today, Common Crawl, or another authorized archive when a live page is unavailable. Archive snapshots can be incomplete, altered, or captured before/after a domain handoff; verify the snapshot URL, timestamp, and provenance. A SERP snippet proves discovery only, not the content of the target page.
 
 ### Nickname & Name Variant Maps — Extended (Multi-Language)
 
@@ -574,8 +588,10 @@ JA4+ replaces JA3 as the 2025 standard for TLS fingerprinting:
 
 ### Disposable & Alias Email Domain List
 
+This is a small, non-exhaustive heuristic list, not a live-maintained registry. Disposable domains can be legitimate for privacy, testing, or one-time contact; they are **weak signals**, never proof of fraud or a reason to downgrade identity confidence on their own. Alias services deliberately provide privacy-preserving forwarding and must not be labeled fraudulent. Main-stream mail providers listed below also serve ordinary, non-alias users; a provider name alone establishes neither alias use nor abuse. Confirm behavior through the service's current documentation and independent evidence.
+
 ```
-# Disposable email domains (high fraud indicator)
+# Disposable email domains (weak, context-dependent signal; not a fraud verdict)
 guerrillamail.com
 sharklasers.com
 guerrillamailblock.com
@@ -598,7 +614,7 @@ safetymail.info
 filzmail.com
 incognitomail.org
 
-# Alias services (privacy-conscious, not necessarily fraudulent)
+# Privacy/alias services (legitimate design; not evidence of fraud)
 simplelogin.com
 anonaddy.com
 duck.com (DuckDuckGo)
@@ -619,7 +635,7 @@ burnerapp.com
 ### Country-Specific Search Dorks
 
 **Brazil:**
-- `site:.gov.br "[TARGET]"` — Government sites
+- `site:gov.br "[TARGET]"` — Government sites
 - `site:reclameaqui.com.br "[PHONE]"` — Consumer complaints
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:lattes.cnpq.br "[NAME]"` — Academic Lattes platform
@@ -627,51 +643,51 @@ burnerapp.com
 - `"[NAME]" site:diariooficial.sp.gov.br OR site:in.gov.br` — Official gazettes
 
 **Colombia:**
-- `site:.gov.co "[TARGET]"` — Government sites
+- `site:gov.co "[TARGET]"` — Government sites
 - `site:rues.org.co "[NAME]"` — Business registry
 - `site:scienti.minciencias.gov.co "[NAME]"` — CvLAC academic
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:elcolombiano.com OR site:eltiempo.com "[NAME]"` — News archives
 
 **Mexico:**
-- `site:.gob.mx "[TARGET]"` — Government sites
+- `site:gob.mx "[TARGET]"` — Government sites
 - `site:sat.gob.mx "[RFC/TAX_ID]"` — Tax records
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:elsoldemexico.com OR site:milenio.com "[NAME]"` — News archives
 - `site:sepomex.gob.mx` — Postal service data
 
 **Argentina:**
-- `site:.gob.ar "[TARGET]"` — Government sites
+- `site:gob.ar "[TARGET]"` — Government sites
 - `site:afip.gob.ar "[CUIT]"` — Tax ID lookup
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:lanacion.com OR site:clarin.com "[NAME]"` — News archives
 
 **Spain:**
-- `site:.gob.es "[TARGET]"` — Government sites
+- `site:gob.es "[TARGET]"` — Government sites
 - `site:boe.es "[NAME]"` — Official state gazette
 - `site:indeed.es OR site:infojobs.net "[NAME]"` — Employment sites
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 
 **India:**
-- `site:.gov.in "[TARGET]"` — Government sites
+- `site:gov.in "[TARGET]"` — Government sites
 - `site:mca.gov.in "[COMPANY]"` — Corporate registry
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:justdial.com "[PHONE]"` — Business directory
 
 **France:**
-- `site:.gouv.fr "[TARGET]"` — Government sites
+- `site:gouv.fr "[TARGET]"` — Government sites
 - `site:societe.com "[SIRET]"` — Company registry
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:presse.fr OR site:lemonde.fr "[NAME]"` — News archives
 
 **Chile:**
-- `site:.gob.cl "[TARGET]"` — Government sites
+- `site:gob.cl "[TARGET]"` — Government sites
 - `site:sii.cl "[RUT/TAX_ID]"` — Tax records
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:mercurio.cl OR site:t13.cl "[NAME]"` — News archives
 
 **Peru:**
-- `site:.gob.pe "[TARGET]"` — Government sites
+- `site:gob.pe "[TARGET]"` — Government sites
 - `site:sunat.gob.pe "[RUC]"` — Tax ID lookup
 - `site:linkedin.com/in/ "[NAME]"` — Professional profiles
 - `site:elperuano.pe OR site:larepublica.pe "[NAME]"` — News archives

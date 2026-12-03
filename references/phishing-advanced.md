@@ -8,17 +8,25 @@
 - List C: Certificate SAN impersonation patterns
 
 ### 24.2 Email Spoof Feasibility
-SPF/DMARC combination matrix: p=none + no SPF = fully spoofable; p=reject + strict SPF + DKIM = well-postured.
+**SPF/DMARC combination matrix (alignment is not a policy):**
+
+| Observation | SPF result | SPF alignment to `From:` | DMARC result / applicable policy | Spoof-feasibility consequence |
+|---|---|---|---|---|
+| No SPF or only `+all` | `pass` for a broad set of senders; no-SPF produces `none`, not `pass` | `+all` is a valid qualifier, not automatic alignment; evaluate the envelope domain against `From:` | `fail` if neither SPF nor DKIM passes with alignment | Reject/quarantine policy can still stop spoofed `From:`; assess both authentication paths |
+| SPF passes and relaxed `aspf` alignment succeeds | `pass` | Passes DMARC's SPF check | `pass`; the record's `p` is the policy if alignment fails | This path is aligned; inspect DKIM independently rather than assuming both pass |
+| DKIM signature verifies under an aligned `d=` domain | DKIM `pass`; SPF may be absent or fail | Irrelevant when the DKIM path is aligned | `pass` via DKIM even if SPF fails | Strong evidence of domain authorization for this message, not proof of benign intent |
+| DKIM verifies but its domain is not aligned, and SPF is not aligned | DKIM `pass`; SPF may be `fail`, `softfail`, `neutral` or `none` | Both alignment checks fail | `fail`; apply the published `p`/`sp` policy | A DKIM pass alone is not DMARC pass; policy outcome depends on alignment |
+| `p=none` or subdomain `sp=none` applies | Any SPF result | Alignment may pass or fail | `none` is a monitoring policy, not an authentication result | No domain-requested rejection/quarantine on this path; receiver policy still applies |
 
 **Composite spoofability priority tree (evaluate in order, first hit wins):**
 1. DUPLICATE DMARC records (`_dmarc.<domain>` returns 2+ TXT) → spoofability depends on WHICH record a receiver honors — treat as misconfigured regardless of content.
-2. SPF `+all` present (any mechanism) → SPF passes for ANYONE → spoofable unless DMARC p=reject + aligned DKIM.
-3. DMARC `sp=` inheritance: subdomains inherit org policy only when no explicit `_dmarc.<sub>` exists — a subdomain with `sp=none` upstream is spoofable even if the apex rejects.
-4. DMARC `pct<100` → (100-pct)% of spoofed mail delivers with no action — partial protection.
+2. SPF `+all` present → SPF can pass for arbitrary senders; it does not establish DMARC alignment or guaranteed delivery. Check relaxed `aspf`/`adkim` alignment and whether an independent aligned DKIM path passes before classifying spoofability.
+3. DMARC `sp=` inheritance: subdomains inherit org policy only when no explicit `_dmarc.<sub>` exists — a subdomain with `sp=none` upstream is monitored without rejection/quarantine by the org policy even if the apex rejects.
+4. DMARC `pct<100` → the percentage selects messages for the `p` action; unselected messages are not protected by that policy, though receivers may still filter them.
 5. `p=none` → monitoring-only policy; deliverability of spoofed mail governed by receiver, not the domain.
-6. Otherwise, combine SPF `-all` + DKIM alignment + `p=reject` + pct=100 → well-postured; pivot to lookalike domains (below) instead of spoofing surface.
+6. Otherwise, combine SPF `-all` + DKIM alignment + `p=reject` + pct=100 → well-postured; pivot to lookalike domains (below) instead of spoofing surface. Do not equate `-all` with alignment: SPF authenticates the envelope sender, while DMARC checks its relationship to the header `From:` domain.
 
-**RFC 7208 SPF evaluation budget (matters when crafting/analyzing):** 10 DNS-lookup mechanisms max (include/redirect/a/mx/ptr), 2 void-lookups max; exceeding either = `permerror` = SPF fails open for that path. Dead include-hostnames in a record are a takeover target: claim the dangling include, gain SPF-pass authority for the victim domain. Check `_dmarc`, SPF, and each include chain for expired NS during §9 analysis.
+**RFC 7208 SPF evaluation budget (matters when crafting/analyzing):** the limit is 10 DNS-lookup-causing terms (`include`, `a`, `mx`, `ptr`, `exists` and `redirect`), with a separate limit of 2 void lookups. Exceeding a limit produces `permerror`, not `pass` or `fail`; do not describe that path as “failing open” — receiver handling varies and DMARC alignment still has to be evaluated. A dead include-hostname is a dangling-DNS or takeover lead, not automatic SPF-pass authority: takeover depends on the referenced provider's delegation and claimability. Verify expired NS and the include chain during the §9 analysis in `references/identity-api-cloud.md`, then test any authorized claim independently.
 
 ### 24.3 Subdomain Takeover
 Confirm CNAME to unclaimed service -> register resource -> verify takeover signature.
@@ -174,7 +182,7 @@ Investigate npm, PyPI, Docker Hub, and other registries for supply chain threats
 | Homoglyph/fuzzer hit (IDN tricks) | +25 |
 | Resolves to non-legitimate IP (not victim CDN) | +10 |
 
-Bands: ≥50 HIGH (immediate takedown/enforcement), ≥25 MEDIUM (monitor + consider pre-emptive registration), <25 LOW (log, re-check monthly). Add pHash screenshot comparison (perceptual-hash the rendered site vs victim's) to catch pixel-level clones that survive content changes. A fill-in takedown report: registrant/abuse contact (RDAP), registrar abuse form URL, evidence screenshot + WHOIS + DNS record set, requested action + deadline, victim-trademark reference.
+Priority bands (not finding severity): ≥50 review first for possible takedown/enforcement, ≥25 monitor and consider pre-emptive registration, <25 log and re-check monthly. Add pHash screenshot comparison (perceptual-hash the rendered site vs victim's) to catch pixel-level clones that survive content changes. A fill-in takedown report: registrant/abuse contact (RDAP), registrar abuse form URL, evidence screenshot + WHOIS + DNS record set, requested action + deadline, victim-trademark reference.
 - Check availability across npm/PyPI/Docker Hub/RubyGems/Cargo/Maven
 - Analyze download counts vs legitimate package (anomaly detection)
 - Check package metadata: publisher identity, publish date, dependency tree

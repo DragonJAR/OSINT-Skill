@@ -65,7 +65,7 @@ Structured methodology for analyzing email headers to trace origin, detect spoof
 | `Message-ID:` | Unique identifier, format reveals sending MTA | MEDIUM — can be forged |
 | `Received:` | Hop chain (chronological, bottom-up) | LOW — added by each MTA |
 | `X-Originating-IP:` | Sender's IP address | LOW — if present, usually reliable |
-| `Authentication-Results:` | SPF/DKIM/DMARC results | LOW — cryptographically verified |
+| `Authentication-Results:` | SPF/DKIM/DMARC results | LOW — parse each result and its authenticating MTA; a header can be forged |
 | `X-Spam-Status:` | Spam score and rules triggered | LOW — receiver-side assessment |
 | `X-Mailer` / `User-Agent:` | Client software used to send | MEDIUM — can be spoofed |
 | `List-Unsubscribe:` | Mailing list presence | LOW — indicates bulk sender |
@@ -77,10 +77,12 @@ Structured methodology for analyzing email headers to trace origin, detect spoof
 4. **Mismatch detection**: If sender claims to be in Tokyo but IP geolocates to Lagos → VPN/proxy/spoof indicator
 
 ### Authentication Analysis (SPF/DKIM/DMARC)
-- **SPF (Sender Policy Framework)**: `pass` = sending server authorized by domain; `fail` = unauthorized; `softfail` = weak policy
-- **DKIM (DomainKeys Identified Mail)**: `pass` = email cryptographically signed by domain; `fail` = signature invalid or missing
-- **DMARC (Domain-based Message Authentication)**: `pass` = at least one aligned SPF or DKIM result passes; `fail` = policy violation; `none` = no DMARC record published (p=none is a policy, not a result)
-- **ARC (Authenticated Received Chain)**: Indicates email was forwarded through a mailing list — ARC `pass` preserves original authentication
+- **SPF (Sender Policy Framework)**: `pass` = the envelope-sending server is authorized by the checked domain; `fail` = explicitly unauthorized; `softfail`/`neutral`/`none` are distinct weaker results and are not `pass`. SPF result alone is not DMARC pass: record the envelope domain and its alignment to the header `From:` domain.
+- **DKIM (DomainKeys Identified Mail)**: `pass` = the signature verifies under the signing domain (`d=`); `fail` = a present signature failed verification; `none` = no valid signature result was available, including a missing signature; other results such as `policy` and `neutral` are not `fail`.
+- **DMARC (Domain-based Message Authentication)**: `pass` = at least one SPF or DKIM result passes **and** aligns with the header `From:` domain under the record's `aspf`/`adkim`; `fail` = neither aligned authentication path passes; `none` is the published monitoring **policy** (`p=none`), not an authentication result. Keep result, policy and `pct` action selection separate.
+- **ARC (Authenticated Received Chain)**: `pass` attests the integrity of the ARC chain and its copied authentication results at each hop, typically preserving intermediate authentication through forwarding. It does not authenticate the original message by itself, prove the initial `From:` was authorized, or restore a failed original signature; an intermediary's ARC identity and forwarding policy still matter.
+
+**Interpretation gate:** an `Authentication-Results:` header is evidence supplied by the receiving MTA, not self-authenticating text. A pass can authenticate a lookalike or a compromised legitimate sender, so combine these results with the §24.2 alignment/policy analysis in `references/phishing-advanced.md`, the §33 identity-verification framework in `references/people-investigation.md`, and content analysis.
 
 ### Anti-Spoofing Checks
 1. Does the `From:` domain match the `Received:` origin domain?
@@ -89,10 +91,10 @@ Structured methodology for analyzing email headers to trace origin, detect spoof
 4. Google dork the `Message-ID` to find other emails from the same thread/server
 5. Check if the `From:` display name is impersonating a real brand (e.g., `"Apple Support" <no-reply@apple-verify.xyz>`)
 6. **Hyperlink display-text vs href mismatch (message body):** regex-extract every anchor (`<a href="URL">text</a>`); compare the visible text URL with the real href. A mismatch (`paypal.com` → `paypal-security.xyz`) is a direct phishing indicator. Legitimate mailers still do this for tracking — treat as evidence, not proof.
-7. **Authentication-pass ≠ benign gate:** SPF/DKIM/DMARC all passing proves only that the sending infrastructure is authorized for its domain — a phish riding a legitimate ESP (SendGrid, Mailchimp, compromised newsletter account) passes everything. Authentication results alone NEVER clear a message; combine with content analysis, sender-intent assessment, and §33 (false-positive framework).
+7. **Authentication-pass ≠ benign gate:** SPF/DKIM/DMARC all passing proves only that the sending infrastructure is authorized for its domain — a phish riding a legitimate ESP (SendGrid, Mailchimp, compromised newsletter account) passes everything. Authentication results alone NEVER clear a message; combine with content analysis, sender-intent assessment, and the §33 identity-verification framework in `references/people-investigation.md`.
 
 ### Email-to-Google-Account Enrichment
-For a Gmail address, GHunt's `ghunt email <addr>` (open-source, mxrch/GHunt) returns the Google-account profile photo, name, and last public-activity timestamp, plus JSON sidecars (`*_calendar.json`, `*_reviews.json`) exposing review-location clusters and calendar timezones — a location-intelligence channel absent from header analysis. Feature set varies with Google scopes; verify output before promising it. Cross-reference with the username-enum workflow (§18) — do NOT infer a username from the email local part.
+For a Gmail address, GHunt's `ghunt email <addr>` (open-source, mxrch/GHunt) returns the Google-account profile photo, name, and last public-activity timestamp, plus JSON sidecars (`*_calendar.json`, `*_reviews.json`) exposing review-location clusters and calendar timezones — a location-intelligence channel absent from header analysis. Feature set varies with Google scopes; verify output before promising it. Cross-reference with the username-enum workflow (§18 in `references/people-investigation.md`) — do NOT infer a username from the email local part.
 
 ### Deliverability Intelligence
 - **MTA path analysis**: Which providers handled the email (Google, Microsoft, SendGrid, Mailchimp)?
@@ -126,7 +128,7 @@ Before any lookup, normalize and classify the number:
 |---|---|---|
 | Geographic/Fixed | Country code + area code + subscriber number (varies by country) | Tied to physical address, higher identity confidence |
 | Mobile | Country code + mobile prefix + subscriber number | Can be ported, may indicate current region |
-| VoIP | Google Voice, Skype/Skype-In, TextNow, Vonage, VoIP.ms numbers | Lower identity confidence, often pseudonymous |
+| VoIP | Google Voice, Skype/Skype-In, TextNow, Vonage, VoIP.ms numbers | Classify the service, then assess identity linkage only through binding and provenance under `references/people-investigation.md` §33; service type alone does not lower identity confidence |
 | Toll-Free | 800/888/877/866 (US), 0800 (BR/UK/AU), etc. | Business/organization number |
 | Premium Rate | 900 (US), 0900 (UK/BR), etc. | Service numbers, rarely personal |
 | Virtual/MVNO | Lebara, Lyca, Mint, Cricket, Google Fi | May indicate prepaid/anonymous |
@@ -169,14 +171,14 @@ Aggregate spam reputation from multiple sources to assess number trustworthiness
 
 **Spam Score Aggregation:**
 - Collect spam score/rating from each accessible source
-- If 3+ sources report as spam → CONFIRMED spam with FIRM confidence
+- If 3+ independent sources report spam and meet `SKILL.md` §2.1/§2.3, record verdict `SPAM REPORTED` with the resulting fact confidence; independence and provenance still apply.
 - If 1-2 sources report as spam → TENTATIVE, note which sources
 - If 0 sources report as spam → Not flagged as spam (not the same as "safe")
 
 **Anti-Block Strategy for Phone Lookup Sites (see §51 in `references/investigation-protocols.md`):**
 - Phone lookup sites are HEAVILY protected by Cloudflare and anti-bot systems
 - If web_scrape returns 403/CAPTCHA, immediately rotate to:
-  1. Google dork: `"PHONE_NUMBER" site:truecaller.com OR site:numlookup.com OR site:tellows.net` — extract data from snippets
+  1. Google dork: `"PHONE_NUMBER" site:truecaller.com OR site:numlookup.com OR site:tellows.net` — record snippet content only as unverified leads under §44; verify through an authorized source read before asserting caller data
   2. Google dork: `"+CCNDCSN" spam OR scam OR fraud` — find forum/social media complaints
   3. Archived copies: archive.today and Wayback Machine for previously scraped results (§51.6)
   4. Alternative: use `web_search` with `"PHONE_NUMBER"` in quotes — search engines index caller ID data
@@ -272,7 +274,7 @@ Phone numbers are LOANED, not owned. Carriers recycle dormant numbers (typically
 - Port history: number currently on carrier B but originally allocated to carrier A without a documented MNP event by the person → recycle or port-out red flag.
 - Behavioral: sudden break in the person's platform activity tied to the number (SIM-swap victims lose SMS-2FA accounts) — treat a swap as a compromise indicator for accounts secured by that number, not as a change of owner.
 
-**OPSEC corollary (sock puppets):** numbers used for investigator personas follow the same rules — a recycled burner number inherited a stranger's identity graph (past breach entries, service registrations). Source persona numbers from eSIM providers that guarantee fresh allocation, and rotate before dormancy-triggered recycling.
+**OPSEC corollary (investigator accounts):** numbers used for investigator accounts follow the same identity-integrity rules — a recycled number inherits a stranger's identity graph (past breach entries, service registrations). Use only platform-compliant, separately authorized access; never claim a deceptive identity. Prefer providers that guarantee fresh allocation, and rotate before dormancy-triggered recycling.
 
 ### 17.7 Email Intelligence Deep Dive
 
@@ -285,10 +287,10 @@ Before investigating an email, check if it uses an alias/disposable service:
 | SimpleLogin | `user@{slug}.simplelogin.com` (.io/.fr also), aleeas.com, 8shield.net, silomails.com, or custom domain | ProtonMail-owned alias service; real email hidden |
 | AnonAddy | `user@anonaddy.me`, `user@anonaddy.com`, `user@addymail.com`, or custom domain | Alias service (now addy.io); real email hidden |
 | DuckDuckGo Email | `user@duck.com` | Privacy email; may forward to real address |
-| ProtonMail | `user@protonmail.com` or `user@pm.me` | Encrypted email; does not log IPs — data only via Swiss court order |
-| Tutanota | `user@tuta.io` or `user@tutanota.com` | Encrypted email; IP not logged |
-| Guerrilla Mail | `*@sharklasers.com` or `@guerrillamail.*` | Temporary/disposable — likely fraudulent if used for business |
-| Temp Mail | Various disposable domains (10minutemail, tempmail, etc.) | Disposable — high fraud indicator |
+| ProtonMail | `user@protonmail.com` or `user@pm.me` | Encrypted email; logging and disclosure depend on the service tier, account settings and applicable legal process — do not infer “no IP logs” from the product name |
+| Tutanota | `user@tuta.io` or `user@tutanota.com` | Encrypted email; do not claim IP addresses are never logged — current retention and disclosure policy are account/plan/jurisdiction dependent |
+| Guerrilla Mail | `*@sharklasers.com` or `@guerrillamail.*` | Temporary/disposable; may be legitimate for privacy, testing or one-time contact |
+| Temp Mail | Various disposable domains (10minutemail, tempmail, etc.) | Disposable; context-dependent weak signal, not proof of fraud |
 | HideMyEmail (Apple) | `random_string@icloud.com` | Apple privacy relay; real email hidden |
 | Firefox Relay | `random_string@mozmail.com` | Mozilla relay; real email hidden |
 | Outlook Aliases | `user@outlook.com` (same inbox, different address) | Legitimate multi-identity usage |
@@ -299,7 +301,7 @@ Before investigating an email, check if it uses an alias/disposable service:
 3. If alias detected → report "email uses alias service [name]" and attempt to discover the real email through:
    - Search the alias string itself in web_search (sometimes people share their aliases publicly)
    - Check if the alias appears in breach data (Holehe, Epieos, HudsonRock)
-4. If disposable email detected → note as "high fraud/spam indicator" and downgrade confidence for any identity linkage
+4. If disposable email detected → record it as a context-dependent weak signal and seek independent evidence. Alias or disposable service use alone never proves fraud and never automatically downgrades identity confidence; apply the canonical identity gate in `references/people-investigation.md` §33.
 
 ### 17.7.2 Email-to-Platform Account Discovery
 
@@ -380,6 +382,6 @@ Supplementing Section 40.2 for email investigations:
 
 1. **NEVER fabricate a breach.** Only report breaches confirmed by API response or verified scrape data. "Email might be in breaches" is not a valid finding.
 2. **Email found ≠ person confirmed.** An email appearing in a breach or on a profile does not confirm the owner's identity unless corroborated.
-3. **Disposable email = high fraud signal.** When the target email uses a disposable service, flag it explicitly — do not treat it as a regular email address.
+3. **Disposable email is a context-dependent weak signal.** Record the service explicitly, but never treat it as proof of fraud or as an automatic identity-confidence downgrade. Seek independent evidence and apply the canonical identity gate in `references/people-investigation.md` §33.
 4. **Gravatar ≠ identity.** A Gravatar profile linked to an email confirms someone created a profile, not who they are. Treat as T3/T4 source.
 5. **Breach password = historical, not current.** Never present a breach password as the user's current password. Always note: "password found in [breach name] breach dated [date] — may no longer be in use."

@@ -54,12 +54,12 @@ Plus generic OIDC on every alive subdomain: `/.well-known/openid-configuration`
 
 A bucket that EXISTS is not evidence of ownership by the target — bucket namespaces are global and collisions are common (acme.s3.amazonaws.com can be anyone's). Attribution requires ownership proof: (a) the target's own pages link to the bucket (HTML/JS references), (b) an `AWS:SourceVpce`/`SourceArn`-bearing policy or an ARN containing the target's known Account-ID, (c) the bucket name matches a documented internal codename from OTHER primary sources. Without one of these, the finding is TENTATIVE — and listing-enumeration "exposed data" claims require READ permission actually confirmed (anonymous ListObjectsV2 succeeds), not merely a 200 on existence. An ownership-gated "no finding" beats a FP flood every time.
 
-### 9.4 RDAP (Replaced WHOIS for gTLDs, Jan 2025)
-ICANN sunsetted WHOIS for gTLDs on January 28, 2025. RDAP (RFC 9082/9083) is now primary:
+### 9.4 RDAP-First Registration Lookup
+RDAP (RFC 9082/9083) is the preferred structured source; WHOIS remains available depending on the registry and TLD. Availability and redaction vary, so record the source and correlate both when needed rather than assuming a global cutover date:
 - **RDAP endpoint discovery**: `https://rdap.org/domain/{domain}` — auto-routes to correct registry
 - **Structured JSON output**: registrant, dates, nameservers, status codes (unlike free-text WHOIS)
 - **Bootstrap registry**: `https://data.iana.org/rdap/dns.json` — maps TLDs to RDAP servers
-- **ccTLD exception**: Some ccTLDs still support WHOIS — use as fallback only
+- **Registry/TLD variation:** use RDAP where available; query WHOIS when the registry/TLD provides it and correlate both. WHOIS is not a ccTLD-only fallback.
 - **Whoisology** (whoisology.com): historical registration archives when RDAP lacks history
 - **CaptainDNS RDAP Guide**: complete reference for the WHOIS-to-RDAP transition
 
@@ -97,7 +97,7 @@ ICANN sunsetted WHOIS for gTLDs on January 28, 2025. RDAP (RFC 9082/9083) is now
 ### 10.4 Endpoint Classification
 For each discovered endpoint, document: url, method, source[], auth_required, auth_type, rate_limited, cors_policy, sensitive_path_keywords, schema_leaks, verb_tampering_possible, interest_score (0-100).
 
-**Interest Score Rubric:**
+**Interest Score Rubric (review-priority heuristic only):**
 - Unauthenticated write: +40
 - Open GraphQL: +35
 - Verb tampering possible: +30
@@ -108,7 +108,7 @@ For each discovered endpoint, document: url, method, source[], auth_required, au
 - Wildcard CORS: +10
 - Missing rate-limit: +10
 
-Thresholds: >=90 CRITICAL, 70-89 HIGH, 50-69 MEDIUM, 25-49 LOW, <25 INFO.
+Priority bands derived from `interest_score`: >=90 review first, 70-89 high review priority, 50-69 medium review priority, 25-49 low review priority, <25 informational. These bands do not assign finding severity; severity requires demonstrated impact, exploitability, exposure and evidence. Apply the Severity Rubric in `SKILL.md` and §4 in `references/reporting-bugbounty.md`.
 
 ---
 
@@ -116,11 +116,12 @@ Thresholds: >=90 CRITICAL, 70-89 HIGH, 50-69 MEDIUM, 25-49 LOW, <25 INFO.
 
 - **Script discovery:** HTML parsing + guess-path probing for bundlers (13 paths in references/wordlists.md)
 - **Sourcemap detection:** inline reference + sibling .js.map fetch; parse sources[] and sourcesContent[]
-- **Secret scanning:** full secret-pattern catalog (see references/regex-catalog.md; executable mirror in `scripts/secret_scan.py`)
+- **Secret scanning:** the full secret-pattern catalog is in `references/regex-catalog.md`; `scripts/secret_scan.py` mirrors every tagged regex and severity except the documented Microsoft Tenant GUID. The scanner accepts paths or stdin and emits JSONL fields `pattern`, `severity`, `category`, `source`, `line`, `match_redacted`, and `match_sha256`; it never emits the raw match.
+- **Secret-scan CLI boundary:** the script currently has **no `--deep` or `--exclude` options** (and no positional-argument filtering beyond existing paths). Do not invent them. Scope inputs by passing selected files/directories and keep agent budgets separate from the scanner's fixed pruning/10 MB file cap. Exit `0` means complete coverage of the non-pruned inputs, `2` invalid usage, and `3` incomplete coverage (including pruned directories, symlinks, oversized or unreadable files).
 - **Endpoint extraction:** 3-tier regex (see references/regex-catalog.md)
 - **Internal-host leakage:** RFC1918, internal DNS suffixes, K8s service DNS patterns
 - **Next.js specific:** _buildManifest.js, _ssgManifest.js route enumeration
-- **Budget:** 40 webapps / 40 JS files default, 120/80 with --deep, 2 MiB cap per file, 10s timeout
+- **Budget:** 40 webapps / 40 JS files default, 120/80 for an expanded agent-managed pass, 2 MiB cap per file, 10s timeout. These are investigation budgets, not `secret_scan.py` flags.
 
 ---
 
@@ -151,8 +152,8 @@ Thresholds: >=90 CRITICAL, 70-89 HIGH, 50-69 MEDIUM, 25-49 LOW, <25 INFO.
 ### Bucket Enumeration
 - 6 prefixes x 15 suffixes per provider (see references/wordlists.md)
 - URL templates: S3 (3 patterns), GCS (2), Azure Blob (1)
-- Probe: HEAD first (200/301=exists, 403=private, 404=skip)
-- Severity: listable=CRITICAL, readable=HIGH, private=INFO
+- Probe: only after the active-mode authorization gate, send one HEAD request when supported. A response is specific to the URL, region, method and credentials: `200`/`301` means reachable, not public or listable; `403` is ambiguous; `404` is negative only for that request. Follow the canonical technique in `references/wordlists.md` and corroborate ownership/exposure independently.
+- Exposure facts: existence, listability and readability are separate observations; assign severity only under `SKILL.md` §2.4 after ownership, data sensitivity, exposure and exploitability are evidenced. These probes require the §1 active-mode gate; passive search-engine data is the default.
 
 ### Cloud-Native Service Fingerprints
 20 providers: AWS Lambda/AppRunner/APIGW/CloudFront/Amplify ({id}.amplifyapp.com), GCP Cloud Run/Functions/AppEngine, Azure Functions/ContainerApps/Static Web Apps ({name}.azurestaticapps.net), Vercel, Netlify, Cloudflare Workers/Pages, Heroku, Render, Fly.io, Railway, DigitalOcean App Platform.
@@ -179,7 +180,7 @@ MCP is the standard protocol for connecting AI agents to external tools and data
 **Integration pattern:**
 - Any REST API can be wrapped as an MCP server for seamless agent access
 - MCP tools are discovered automatically via Step 0.0.B and mapped to the Agent Capability Registry
-- When an MCP tool provides the same data as a manual HTTP endpoint, the agent MUST prefer the MCP tool (faster, structured data, rate-limit handling included)
+- When an MCP tool provides the same data as a native UCI, prefer the native tool unless the MCP adds material structure, coverage or reliability; this matches the Capability Priority Rule in `SKILL.md` Step 0.0.C.
 - Common OSINT MCP integrations: Shodan, VirusTotal, HIBP, DNS resolvers, CT log search, geo-IP lookup, email enrichment, social media search
 - **Pattern**: Create MCP server wrappers for commonly used OSINT APIs to enable autonomous agent-driven investigation pipelines
 

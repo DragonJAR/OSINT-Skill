@@ -25,7 +25,7 @@ Reporting a combolist as a "new breach" is a factual error in a deliverable — 
 | Single dominant hash format per era | Mixed hash formats across rows |
 | Low cross-service credential overlap | High overlap (recycled across dumps) |
 
-Canary technique: plant unique canary addresses (`probe+<vendor>@yourdomain`) during vendor evaluations — the canary appearing in a leak both confirms collection and DATES the vendor's collection start. Breach-record *metadata* (service list, registration dates, signup IP, password-creation pattern as linkage evidence) often outvalues the credentials — which you must never touch (§1).
+Canary technique: plant unique canary addresses (`probe+<vendor>@yourdomain`) during vendor evaluations — the canary appearing in a leak both confirms collection and DATES the vendor's collection start. Breach-record *metadata* (service list, registration dates, signup IP, password-creation pattern as linkage evidence) often outvalues the credentials — which you must never touch (§1 in `SKILL.md`).
 
 ### HudsonRock Cavalier — Direct API Recipe (FREE)
 ```bash
@@ -41,7 +41,7 @@ curl -sk -m 30 "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-b
 Key fields: `employees` (corp accounts), `users` (customer accounts), `third_parties`, `data.employees_urls[]` (subdomain gold), `data.stealer_families[]`, `data.dates_compromised[]`. Free tier: counts + sample URLs only, subdomain hostnames redacted past first few. Rate limit: ~1 req/sec/IP.
 
 ### Domain-Level Severity
-See §4 in `references/reporting-bugbounty.md` for severity definitions. Breach-specific escalation: 10+ employees compromised → CRITICAL (SSO_EXPOSURE); 1-9 employees → HIGH; 1+ non-employee → MEDIUM; domain-only → INFO.
+Apply the Severity Rubric in `SKILL.md` and see §4 in `references/reporting-bugbounty.md` for severity definitions. Do not promote severity from employee/customer counts or domain-level exposure alone: assess demonstrated impact, exploitability, exposure and evidence. Employee/customer counts and affected account types may guide review priority, but they are heuristics, not severity thresholds.
 
 ### Operational Handling
 - Encrypt stealer logs at rest, SHA-256 all artifacts
@@ -56,8 +56,8 @@ Infostealer malware (RedLine, Raccoon, LummaC2, Vidar, StealC) generates massive
 - **OSINTLeak**: Stealer log search + breach intelligence platform
 - **SOCRadar**: Stealer log statistics and monitoring platform
 - **Methodology**: Stealer logs → browser cookies/saved passwords/autofill → corporate SSO sessions → tenant identification
-- **Confidence**: Stealer log data = FIRM for confirming credential compromise (machine-generated, timestamped). Note: stealer log confirms credentials were stolen at the time of the event — it does NOT confirm the account is currently active or that credentials remain valid. Cross-reference with 2+ sources for CONFIRMED.
-- **Caution**: Stealer log data is illegally obtained. Use only for defensive purposes and breach notification. Never use credentials found in stealer logs for authentication.
+- **Confidence**: Grade stealer-log evidence under `SKILL.md` §2.1/§2.3 after checking provenance and independence. A record supports that credentials were stolen at the event time; it does NOT prove current account activity or credential validity. Any validation requires the separate gate in `references/validators.md`.
+- **Caution**: Stealer log data may be illegally obtained. Use only for defensive purposes and breach notification. Never use credentials found in stealer logs for authentication unless every credential-specific authorization and read-only condition in `references/validators.md` is satisfied.
 
 ---
 
@@ -73,7 +73,7 @@ Infostealer malware (RedLine, Raccoon, LummaC2, Vidar, StealC) generates massive
 7. **Email-header bounce** (send to non-existent address, check Received headers)
 8. **CDN error page leakage** (oversized request, malformed Host header)
 
-Confidence: DNS history=TENTATIVE, Host-header match=FIRM, Host-header + cert + favicon=CONFIRMED.
+Confidence: DNS history and Host-header/certificate/favicon matches are **TENTATIVE** leads. They are consistent with a shared origin but do not independently prove one: certificates can be shared or stale, favicons reused, and Host-header behavior shaped by CDN routing. `CONFIRMED` requires target-specific and independent evidence that ties the candidate origin to the scoped service — for example, a unique content/body match corroborated by a separate control, target-specific configuration evidence, or an authorized observation of the same application instance. Record the evidence and alternatives; never upgrade on Host-header + cert + favicon alone.
 
 ---
 
@@ -107,7 +107,7 @@ NVD, EPSS, CISA KEV, ExploitDB, Metasploit, InTheWild.io, OpenCVE, Trickest CVE-
 - **LeakIX** (leakix.net) - focused on exposed data, leaked files, directories, and open services
 
 ### Supply Chain OSINT
-Investigate malicious packages, typosquatting, and dependency confusion across software registries. For the complete methodology (tools, typosquat surveillance, dependency confusion, CI/CD token exposure), see `references/phishing-advanced.md` §35.
+Use the canonical methodology in `references/phishing-advanced.md` §35 for malicious-package detection, typosquat surveillance, dependency confusion and CI/CD token exposure; keep the workflow there rather than duplicating it here.
 
 ### JA4+ TLS Fingerprinting (Replaces JA3)
 JA3 is obsolete. JA4+ is the 2025 TLS fingerprinting standard. For the full reference (format, tools, migration guide), see `wordlists.md` (JA4+ Fingerprint Reference).

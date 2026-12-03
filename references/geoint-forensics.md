@@ -19,7 +19,11 @@
 
 **Overpass geometry pinning:** use `around` proximity queries to collapse candidates — e.g. "water tower within 200 m of a soccer pitch" — via Overpass Turbo; combine with Bellingcat OSM Search. Country-sign shortcuts (verify against local standards): white X crossing markers → Canada; yellow diamond warning signs → USA/Canada; bollards with red reflectors → Netherlands; Mercosul plate format → Brazil/Argentina/Uruguay/Paraguay (pre-2023 Brazil format still common). When reverse image search fails entirely, Google Maps crowd-sourced photos of candidate spots are the final visual confirmation step.
 
-- **AI-powered geolocation:** GeoSpy AI (geospy.ai) — identifies photo location from visual analysis alone, up to meter-level accuracy; Picarta AI (picarta.ai) — predicts GPS location from image analysis, free tier available; Bellingcat Shadow-Finder — open-source shadow-based rapid geolocation tool — AI proposals are hypotheses only: apply the §57.4 machine-proposal gate before any upgrade above TENTATIVE
+**Stable search-grid coverage ledger:** partition the candidate area into fixed, labelled map cells; record each cell's boundary, source/date checked, result, and remaining gap so resumed work searches only uncovered cells and does not confuse an unchecked area with a negative result. Cell size follows feature density and source resolution, not a universal distance. This map-search ledger is distinct from the §20 video frame grid-composite, which samples video time rather than geography. Source: [Bellingcat, Kumbo/Kumfutu geolocation case study](https://www.bellingcat.com/news/2018/11/21/geolocation-infrastructure-destruction-cameroon-case-study-kumbo-kumfutu/) (methodical candidate-area verification).
+
+**Same-image-plane measurement:** scale an object only against a reference of independently established size in the same image plane — similar camera distance and viewing angle. A reference at a different depth introduces perspective error; report an estimate and corroborate the reference dimension. Source: [Bellingcat, Measuring Up](https://www.bellingcat.com/resources/2023/09/07/measuring-up-how-to-calculate-the-size-of-objects-in-open-source-material/).
+
+- **AI-powered geolocation:** GeoSpy AI (geospy.ai) and Picarta AI (picarta.ai) generate location hypotheses from visual similarity; do not promise metre-level accuracy or treat a plausible map pin as a fix. Bellingcat Shadow-Finder derives hypotheses from observed shadows. Apply the §57.4 machine-proposal gate in `references/investigation-protocols.md` and corroborate with independent landmarks, terrain or source imagery before any upgrade above TENTATIVE
 - Multi-engine reverse image search (Google Lens, Yandex, Bing, TinEye, Copyseeker, Lenso.ai, ImgOps aggregator)
 - **Face search engines:** Lenso.ai (AI face recognition), ProFaceFinder, FaceCheck.id, Social Catfish reverse image
 - **ImgOps** — meta-search tool sending images to Google, TinEye, Yandex, Bing simultaneously
@@ -28,7 +32,7 @@
 - Workflow: foreground analysis, background clues, map markings, trial-and-error
 - Tools: SunCalc, ShadeMap, PeakVisor, Overpass Turbo, Google/Bing/Yandex OCR
 - **Bellingcat OSM Search** (osm-search.bellingcat.com) — query OpenStreetMap POIs/landmarks for geolocation
-- **Mapillary** + **KartaView** — crowd-sourced street-level imagery (alternative to Google Street View)
+- **Street-level imagery:** Mapillary and KartaView — canonical endpoints and usage are in §19
 
 ### Video Analysis
 - Frame extraction (FFmpeg, VLC)
@@ -40,6 +44,8 @@
 
 ### Chronolocation
 - Shadow analysis: sun position, direction, length (SunCalc, Bellingcat Shadow-Finder)
+- **Shadow-ring inversion and time intervals:** with a known date, an object's height-to-shadow-length ratio constrains solar elevation, producing a ring of possible locations rather than a point; intersect rings from independent frames and apply terrain/coastline clues. With known coordinates, the same ratio yields possible times — normally a morning/afternoon pair, so use shadow azimuth to disambiguate. Measurement error, timezone, atmospheric refraction, and clock error widen the interval. Source: [Bellingcat, Chasing Shadows](https://www.bellingcat.com/resources/2024/08/22/shadow-geolocate-geolocation-locate-image-tool-open-source-bellingcat-measure/) and [Measuring Shadows for Time](https://www.bellingcat.com/resources/2021/05/18/unsure-when-a-video-or-photo-was-taken-how-to-tell-by-measuring-the-length-of-shadows/).
+- **Changing-scene time bounds:** establish a latest date from first publication/upload only after checking for earlier appearances; establish an earliest date from a scene element's documented appearance (construction, opening, mural, banner, street-view capture). Capture dates bound when reference imagery existed, not when the source was captured; overlapping independent bounds narrow the interval without inventing a precise date. Source: [Bellingcat, Chronolocation with Street View and Tiny Details](https://www.bellingcat.com/resources/2023/05/08/chronolocation-determining-when-a-photo-was-taken-using-facebook-google-street-view-and-assorted-tiny-details/).
 - Astronomical calculations: star/planet/moon positions (Stellarium, SkyMap)
 - Satellite imagery time comparison (Google Earth Pro, Sentinel Hub)
 - Weather history correlation (Open-Meteo, Weather Underground)
@@ -56,15 +62,15 @@
 - 15 sources: Google Earth Pro, Sentinel Hub EO Browser, Maxar, Planet Labs, Airbus, NASA Worldview, Zoom Earth, Sentinel-2, Landsat, Copernicus, Bing Maps Aerial, Mapbox Satellite, Esri World Imagery, OpenAerialMap, USGS EarthExplorer
 - **Commercial SAR open data (free, keyless):** Capella Open Data (www.capellaspace.com/open-data; S3 bucket listing capella-open-data.s3.us-west-2.amazonaws.com) and Umbra Open Data (umbra.space/open-data) — X-band products that see through cloud and darkness; damage/change assessment where optical fails. Verified 2026-12-02; supplement to the Sentinel cascade, not replacement.
 - Comparison workflow: historical vs current, seasonal changes, construction progress
+- **Terrain/panorama candidate elimination:** compare PeakVisor 3D panoramas and contour-derived slope/elevation with the source skyline, foreground slope, and sightlines; reject cells whose terrain is visibly too steep, flat, high, low, or geometrically inconsistent before visiting them. Rendered terrain is a screening aid, not capture proof. Source: [Bellingcat, More than Mountaineering](https://www.bellingcat.com/resources/2023/07/13/more-than-mountaineering-using-peakvisor-for-geolocation/).
 - 3D terrain matching: Google Earth Pro terrain profiles
-- **Mapillary** (mapillary.com) — Meta's crowd-sourced street-level imagery, global coverage beyond Google
-- **KartaView** (kartaview.org) — free open street-level imagery with map integration
+- **Street-level imagery (canonical sources here):** Mapillary (mapillary.com) and KartaView (kartaview.org) provide crowd-sourced imagery; §37 is the canonical WiFi/cellular methodology
 - **Bellingcat Online Investigations Toolkit** (bellingcat.com/resources) — curated tool directory organized by task
 - **The-Osint-Toolbox/Geolocation-OSINT** (GitHub) — curated repo of geolocation tools and sun calculators
 - **GeoConfirmed** (geoconfirmed.org) — verified visual media geolocation for conflict zones
 
 ### WiFi & Cellular Geolocation
-> **DRY Note:** The full WiFi/cellular methodology (WiGLE, GeoWiFi, OpenCellID, techniques) lives in §37 of this file.
+> **DRY Note:** The full WiFi/cellular methodology (WiGLE, GeoWiFi, OpenCellID, techniques) lives in §37 of this file. Keep source endpoints and tool usage there; §19 covers Mapillary/KartaView street-level imagery.
 
 ---
 
@@ -77,6 +83,7 @@ Google Images/Lens, Yandex Images, Bing Image Match, TinEye, Copyseeker, Perplex
 - **FaceCheck.id** — face-based search across social media and public web
 - **ImgOps** (imgops.com) — multi-engine aggregator sending to Google, TinEye, Yandex, Bing at once
 - **Social Catfish** — tuned for dating scam and catfish detection
+- **Cropped/foreground-suppressed discovery derivatives:** crop around a landmark, object, or background clue and submit that separately; suppress or pixelate an obstructive face/person only on a named derivative to redirect engine attention. Preserve the original unchanged and record each transform alongside its results. A visually similar hit is a discovery lead, not proof of authenticity, provenance, or identity. Source: [Bellingcat, Guide to Reverse Image Search](https://www.bellingcat.com/resources/how-tos/2019/12/26/guide-to-using-reverse-image-search-for-investigations/).
 
 ### Image Forensics Techniques
 - ELA (Error Level Analysis)
@@ -105,7 +112,7 @@ def dqt_fingerprint(path):
 print(dqt_fingerprint(sys.argv[1]))
 ```
 
-Identical digest across two "originals" = same encoder chain; a claimed original whose digest matches a platform re-encode = mislabeled re-download. Any re-encode REWRITES the DQT — the digest proves the encoder, never the camera model; cap at FIRM.
+Identical digests are consistent with the same DQT set and encoder settings, not proof of a single camera or capture device; a claimed original matching a known platform re-encode is evidence of re-download and needs corroboration. Re-encoding may preserve tables when quantization is unchanged, or rewrite them when quality/settings change. The digest describes the encoded tables, never the camera model by itself; cap at FIRM and report encoder-chain similarity rather than device identity.
 
 **PRNU (photo-response non-uniformity)** — sensor fingerprint for same-device attribution: average residual noise over a reference set of photos known to come from the suspect device, then correlate the questioned image's residual. Toolchain: `pip install prnu` — `prnu.AverageNoise` (build fingerprint), `prnu.Compare(...).correlate()` (score; README guideline ≥0.008 suggests same camera). Epistemics: probabilistic method — a strong correlation is FIRM evidence only when the reference-set size is stated; weaker scores are INCONCLUSIVE and never an exclusion (re-compression destroys PRNU). Method overview: afip.org/research/metadata-forensics (Hany Farid).
 
@@ -119,7 +126,7 @@ Techniques:
 - GAN artifact detection (facial inconsistencies, background blending, teeth/ear asymmetry)
 - Deepfake video: blinking patterns, mouth movement sync, lighting inconsistencies, frame-rate jitter at face boundaries
 - AI-generated text: statistical patterns, perplexity scoring (weak evidence alone — see §36)
-- **Voice clone / deepfake audio indicators (quantified):** spectral-contrast drop in the 4–8 kHz band (vocoders compress high-frequency detail); abnormally stable spectral centroid; reduced zero-crossing-rate variance; missing formant transitions between phonemes; pitch jitter far below human baseline (~0.8 Hz vs ~2.4 Hz typical); energy ceiling above ~7.8 kHz; visible 50 ms banding in mel-spectrograms. Tools: librosa (feature extraction), Praat (formant/jitter analysis), Resemblyzer (speaker-embedding comparison), SpeechBrain. **Admissibility caveats (§57.4 in investigation-protocols.md):** phone codecs (G.711/AMR) mask artifacts; clips <3 s are unreliable; genuine VoIP speech mimics these artifacts — codec provenance + duration are preconditions for any verdict.
+- **Voice clone / deepfake audio indicators (quantified):** spectral-contrast drop in the 4–8 kHz band (vocoders compress high-frequency detail); abnormally stable spectral centroid; reduced zero-crossing-rate variance; missing formant transitions between phonemes; pitch jitter far below human baseline (~0.8 Hz vs ~2.4 Hz typical); energy ceiling above ~7.8 kHz; visible 50 ms banding in mel-spectrograms. Tools: librosa (feature extraction), Praat (formant/jitter analysis), Resemblyzer (speaker-embedding comparison), SpeechBrain. **Admissibility caveats (§57.4 in `references/investigation-protocols.md`):** phone codecs (G.711/AMR) mask artifacts; clips <3 s are unreliable; genuine VoIP speech mimics these artifacts — codec provenance + duration are preconditions for any verdict.
 - (moved to §19) — Car model identification for geolocation aid
 
 ### Video Deep Analysis
@@ -133,19 +140,16 @@ Techniques:
 
 ### Document OSINT (Metadata Extraction)
 
-**Platform strip matrix — which tests remain valid after a platform re-encode:**
+**Metadata behavior is client- and path-dependent.** The matrix is a starting hypothesis for common app/browser behavior, not a guarantee; platforms change pipelines and versions. Re-check the actual file and client when metadata is material. Treat EXIF-based geolocation as unavailable after stripping/re-encoding, and report “not testable” rather than “no GPS existed”. Sending as document can preserve source metadata from the original sender, unlike photo upload. For safe sharing: `exiftool -xmp:GPS*= -all:all= file` strips GPS XMP + all metadata.
 
-| Platform | EXIF/GPS | XMP/IPTC | C2PA |
+| Client / delivery path | EXIF/GPS | XMP/IPTC | C2PA |
 |---|---|---|---|
-| Instagram / X / Facebook / TikTok / Reddit (uploaded copy) | Stripped | Stripped | Stripped |
-| iMessage direct send | Preserved | Preserved | Preserved |
-| WhatsApp/Telegram **as document** (not photo) | Preserved incl. GPS | Preserved | Preserved |
-| WhatsApp/Telegram **as photo** | Stripped | Stripped | Stripped |
-| Flickr / SmugMug | Preserved | Preserved + displayed | Partial |
+| Social-network/app photo upload (Instagram, Facebook, TikTok, Reddit, WhatsApp/Telegram photo) | Usually stripped | Usually stripped | Usually stripped; verify current pipeline |
+| WhatsApp/Telegram **as document** (not photo) | Can be preserved, including GPS | Can be preserved | May be preserved |
+| iMessage direct send | Often preserved | Often preserved | May be preserved |
+| Flickr / SmugMug | Often preserved | Often preserved/displayed | Varies |
 
-Consequences: EXIF-based geolocation is invalid on social-media re-downloads (report "not testable", not "no GPS data"); the "send as document" path is a real metadata leak vector for the ORIGINAL sender. Exiftool layer precedence: read XMP → IIM → EXIF; IIM is undefined in HEIC/AVIF/WebP/PNG. For safe sharing: `exiftool -xmp:GPS*= -all:all= file` strips GPS XMP + all metadata.
-
-**Motion-photo containers:** Google/Samsung motion photos embed the pre/post-capture seconds INSIDE the JPEG (appended MP4; XMP `GCamera:MotionPhoto` / legacy `MicroVideo` tags — exiftool exposes these tags, verified 2026-12-02); iPhone Live Photos pair HEIC+MOV as separate files. Detect: `exiftool -a -u -G1 file.jpg | grep -iE 'motion|microvideo'`; extract the appended video by splitting after the JPEG EOI marker (`FF D9`) or at the XMP-stated offset. Those extra seconds often carry audio and true capture geometry — pair with §58 Doppler and the §19 chronolocation cascade.
+**Motion-photo containers:** Google/Samsung motion photos embed the pre/post-capture seconds INSIDE the JPEG (appended MP4; XMP `GCamera:MotionPhoto` / legacy `MicroVideo` tags — exiftool exposes these tags; locally observed 2026-12-02, a transport/tooling observation rather than validation of every file); iPhone Live Photos pair HEIC+MOV as separate files. Detect: `exiftool -a -u -G1 file.jpg | grep -iE 'motion|microvideo'`; extract the appended video by splitting after the JPEG EOI marker (`FF D9`) or at the XMP-stated offset. Those extra seconds often carry audio and true capture geometry — pair with §58 Doppler and the §19 chronolocation cascade.
 
 - **Metagoofil** — extracts metadata (author names, software, network paths, printer names) from PDF/DOC/XLS/PPT found via Google on target domains
 - **FOCA** (ElevenPaths) — analyzes document metadata to map network infrastructure, users, software, hidden paths
@@ -177,7 +181,7 @@ Consequences: EXIF-based geolocation is invalid on social-media re-downloads (re
 
 ### Claim-Type Triage (verify the right thing)
 
-Route by what is actually claimed: "unmodified photo" → signal forensics on the best copy; "photo shows event X" → provenance first (recontextualization leaves NO pixel trace — real footage, false caption); "genuine screenshot" → layout/font/interface-version forensics (fabricated screenshots are made in browsers, not image editors). Write down what the image WOULD show if the claim were true, then test for that — anomaly-hunting without the pre-registered expectation fails (§56.5). Detector base-rate honesty: detectors report "consistent with generated", never "is generated" — defamation gate applies before naming any fabrication subject.
+Route by what is actually claimed: "unmodified photo" → signal forensics on the best copy; "photo shows event X" → provenance first (recontextualization leaves NO pixel trace — real footage, false caption); "genuine screenshot" → layout/font/interface-version forensics (fabricated screenshots are made in browsers, not image editors). Write down what the image WOULD show if the claim were true, then test for that — anomaly-hunting without the pre-registered expectation fails (§56.5 in `references/investigation-protocols.md`). Detector base-rate honesty: detectors report "consistent with generated", never "is generated" — defamation gate applies before naming any fabrication subject.
 
 ### Fact-Checking
 - **Google Fact Check Tools** (toolbox.google.com/factcheck) — fact-checking across multiple sources
@@ -221,7 +225,7 @@ Route by what is actually claimed: "unmodified photo" → signal forensics on th
 - **OpenSky Network** (opensky-network.org) — live flight tracking + historical states API
 - **Audio-derived aircraft position**: §58 turns a Doppler curve into a receiver location.
 
-**ACARS / datalink message archives:** airframes.io — searchable air-ground datalink messages (callsigns, squawk changes, route/discrete texts) that correlate a hex/tail with traffic patterns where ADS-B coverage is thin. Web app keyless but JS-heavy (app.airframes.io/messages/historical); REST API needs a FREE feeder key (docs.airframes.io) — Tier 2 ask-once. **Turnstone** (Bellingcat, self-hosted from github.com/bellingcat/adsb-history): historical ADS-B pattern analysis across regions/types/headings/altitudes — the tool behind the 2025-26 tanker-surge and deportation-flight findings. Its LLM-assigned "military" labels misclassify obscure types — filter by type code, never by label. Both verified 2026-12-02.
+**ACARS / datalink message archives:** airframes.io — searchable air-ground datalink messages (callsigns, squawk changes, route/discrete texts) that correlate a hex/tail with traffic patterns where ADS-B coverage is thin. Web app keyless but JS-heavy (app.airframes.io/messages/historical); REST API needs a FREE feeder key (docs.airframes.io) — Tier 2 ask-once. **Turnstone** (Bellingcat, self-hosted from github.com/bellingcat/adsb-history): historical ADS-B pattern analysis across regions/types/headings/altitudes — the tool behind the 2025-26 tanker-surge and deportation-flight findings. Its LLM-assigned "military" labels misclassify obscure types — filter by type code, never by label. Transport availability for both was observed on 2026-12-02; this was not semantic verification of their content or analytical claims.
 
 ### Vehicle OSINT
 - **Vehicle OSINT Collection** (github.com/TheBurnsy/Vehicle-OSINT-Collection) — comprehensive list of vehicle investigation tools
@@ -230,6 +234,7 @@ Route by what is actually claimed: "unmodified photo" → signal forensics on th
 - **Dashcam footage analysis** for vehicle identification via make/model/features
 
 ### WiFi & Cellular Geolocation
+Canonical source endpoints and technique notes for WiFi/cellular mapping:
 - **WiGLE** (wigle.net) — global crowdsourced wireless mapping: 802.11, Bluetooth, cell towers
 - **GeoWiFi** (github.com/GONZOsint/geowifi) — automated WiFi geolocation via WiGLE API
 - **OpenCellID** (opencellid.org) — open cell tower location database
@@ -242,30 +247,30 @@ Locate the recording point of an audio or video track from the Doppler curve of 
 **Ethics gate (hard limit):** use this for public or newsworthy media, for auditing your own recordings, and for teaching or research. Never use it to locate a private individual's home, movements or daily routine from their audio. If the request is personal tracking, decline it and offer the self-audit path in §58.5 instead.
 
 ### 58.1 Physics in one paragraph
-A source moving past a stationary microphone produces a falling tone: f(t) = f0·c / (c + v·cosθ(t)), where f0 is the engine or propeller tone, c the speed of sound and θ the angle between the flight path and the line of sight. The tone descends until closest approach and rises afterwards. The slope encodes radial speed and the symmetry point encodes the time of closest approach, so one curve narrows the candidate aircraft to a short list; matched against archived tracks, it yields the recording position together with the recorder's clock offset.
+A source moving past a stationary microphone is heard at a **higher** frequency while approaching, near its emitted frequency at closest approach, and at a **lower** frequency while receding. With `v_radial` defined as positive away from the microphone, `f_obs(t) = f0·c / (c + v_radial(t))`: approaching has `v_radial < 0`, so `f_obs > f0`; receding has `v_radial > 0`, so `f_obs < f0`. Here `f0` is the emitted engine/propeller tone, `c` is the speed of sound and `v_radial(t)` is the source's line-of-sight velocity. The slope constrains radial speed and the approach/recede transition constrains closest-approach time; under an ideal straight, constant-speed pass the curve has temporal symmetry, but real maneuvers and geometry can break it. One curve narrows candidates; a unique receiver position exists only when track coverage, geometry and timing make the solution identifiable.
 
-- Propeller aircraft: strongest energy at 40–400 Hz, usually with two or three harmonics.
-- Helicopters: main rotor at 10–25 Hz, tail rotor at 50–120 Hz.
-- Turbojets: continuous turbine whine with no harmonic ladder — usable but harder to score.
-- Wind, traffic and music usually sit outside the 20–600 Hz band where the curve is cleanest.
+- Propeller aircraft: strongest energy often roughly 40–400 Hz, with harmonics; these are orientation bands, not fixed limits.
+- Helicopters: main-rotor blade-pass energy commonly in the tens of Hz and tail-rotor energy often higher; both vary with rotor speed, blade count and recording geometry.
+- Turbojets: continuous turbine whine without a propeller-style harmonic ladder — usable but harder to score.
+- Wind, traffic and music can overlap the approximate 20–600 Hz analysis band; a visible ridge is not automatically an aircraft tone.
 
 ### 58.2 Feasibility triage (before any compute)
 | Condition | What it buys you | If missing |
 |---|---|---|
-| A clear descending narrow-band curve | The whole method | No curve, no acoustic fix — fall back to EXIF, shadows or the thunder envelope |
+| A clear approach/recede narrow-band curve | The whole method | No curve, no acoustic fix — fall back to EXIF, shadows or the thunder envelope |
 | Date known or bounded to a few days | The ADS-B archive stays manageable | Ask for the date; do not search open-ended |
-| Region known at least to country level | Two-event mode still resolves | One event over a whole country returns too many candidates |
-| Recorder clock known ±2 s | One event can give a point | ±30 s yields only a strip along the track |
+| Region known at least to country level | Bounds the candidate tracks | One event over a whole country returns too many candidates |
+| Recorder clock known ±2 s | Constrains timing; a point only if geometry is identifiable | Loose timing or symmetric geometry can leave a corridor or mirror pair |
 | Aircraft transmits ADS-B | A track to fit against | Confirm coverage; never fit against a guessed flight |
 | Clean or lightly compressed audio | Curves survive | Heavy noise reduction erases the curve or merges two passes |
 
 Triage outcomes:
-- **Two or more curves in one continuous recording → two-event mode.** The time gap between the curves replaces the absolute clock: the most robust path, and the one to prefer.
-- **One curve with the clock known ±2 s → single-event mode.** Restrict the area; in dense airspace several aircraft can fit equally well.
-- **One curve with the clock only ±30 s → strip only.** Report a corridor, never a point.
-- **Thunder instead of an aircraft → envelope method.** Match the thunder envelope against lightning data and expect kilometre-level resolution, not metres.
+- **Two or more curves in one continuous recording → two-event mode.** Relative timing between passes can constrain position more strongly than absolute clock time, provided the events correspond to the same known track geometry.
+- **One curve with the clock known ±2 s → single-event mode.** Restrict the area; a point is supportable only when the track geometry, clock and candidate separation make the fit identifiable. In dense airspace several aircraft can fit equally well.
+- **One curve with the clock only ±30 s, or a near-symmetric pass → corridor or mirror pair.** Report the uncertainty and ambiguity; do not turn an underdetermined fit into a point.
+- **Thunder instead of an aircraft → envelope method.** Match the thunder envelope against lightning data; distance, timing and atmospheric assumptions typically support kilometre-scale estimates, not metre-level localization.
 
-### 58.3 Data sources (availability checked 2026-12-02)
+### 58.3 Data sources (transport availability observed 2026-12-02)
 | Source | Use |
 |---|---|
 | `github.com/adsblol/globe_history_2026` | Daily full-history ADS-B releases for the globe — the primary archive for track fitting |
@@ -281,12 +286,12 @@ Triage outcomes:
 Keyless unless an account is stated. Confirm each endpoint with `scripts/check_sources.sh` before a long run, and read the PNGs the tools produce instead of trusting the numbers alone.
 
 ### 58.4 Workflow
-1. **Spectrogram.** Render a whitened narrow-band view (20–600 Hz) and read the image yourself — rising ridges are decoys, only falling ridges count as fly-overs.
-2. **Detection.** Extract candidate events with their time windows; a ridge that dips and rises again is two passes, not one.
-3. **Track matching.** Pull the candidate flight windows for that date from the ADS-B archive and keep only aircraft whose type matches the observed tone pattern.
-4. **Fit.** Grid-search receiver position and clock offset, scoring predicted against measured curves. The DEM removes sites with no line of sight to the aircraft.
-5. **Verification.** Re-render the overlay on three independent sections of the recording; require the best candidate to beat the runner-up by a clear margin and keep the mirror candidate in view — a straight constant-speed pass is symmetric, so a second clue (terrain, sun angle, sign text) decides between the two solutions.
-6. **Grading.** Publish only what the fit supports: coordinates with an uncertainty radius, a corridor when only a strip is resolvable, or the mirror pair side by side with the discriminator. Never round an ambiguous fit into a confident point.
+1. **Spectrogram.** Render a whitened narrow-band view (approximately 20–600 Hz) and inspect it for an aircraft-like approach/recede ridge. A rising segment can be the post-closest-approach half of the same pass; classify the whole event, not “rising = decoy” or “falling = confirmed aircraft”.
+2. **Detection.** Extract candidate events with their time windows and verify their temporal topology; a ridge with both a dip and a rise can be one pass, while separate down/up sequences can indicate distinct passes. Noise and repeated tones can mimic either.
+3. **Track matching.** Pull candidate flight windows from the ADS-B archive and compare predicted tone/harmonic patterns, accounting for source type, distance and propagation. Keep alternative aircraft when the acoustic evidence cannot discriminate them.
+4. **Fit.** Grid-search receiver position and clock offset, scoring predicted against measured curves. The DEM is a line-of-sight aid, not proof of a unique solution; report the parameter covariance or uncertainty region.
+5. **Verification.** Re-render overlays on independent sections; compare candidate scores and residual structure. An ideal straight constant-speed pass can admit mirror solutions, while non-constant speed or changing geometry can break that symmetry. Require independent terrain/visual evidence or asymmetric track geometry to choose between them.
+6. **Grading.** Publish only what the fit supports: an uncertainty region, a corridor, or mirror candidates side by side. A precise point or metre-level radius requires strong identifiability, calibrated timing and a demonstrated uncertainty model; a visually tight optimizer result is not enough.
 
 ### 58.5 Countermeasures and self-audit
 - Risk grows near general-aviation airfields, flight schools and helicopter routes; several equally good candidates is itself a signal.

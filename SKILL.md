@@ -1,11 +1,11 @@
 ---
 name: osint-skill
-description: "Agent-agnostic open-source intelligence (OSINT) framework covering recon pipeline, subdomain and asset discovery, identity fabric, API/JS deep analysis, mobile/cloud attack surface, breach and stealer-log intel, secret hunting with validators, email/phone investigation, SOCMINT, person/corporate investigation with entity resolution and anti-hallucination gates, GEOINT/chronolocation, image, video and synthetic-media forensics, marine/air/vehicle OSINT, crypto tracing, threat-actor and dark-web/Telegram/Discord research, WAF/CDN bypass, vuln prioritization, phishing feasibility, supply chain, bug bounty reporting, and OPSEC. Use when the user asks to investigate a person or company, map a domain attack surface, check breaches or leaked secrets, geolocate an image, video or audio, verify a deepfake, trace a wallet, research threat actors, or produce cited intelligence reports. Passive public-source work only: no intrusive scanning, exploitation or credential testing. Not for non-public data."
+description: "Agent-agnostic OSINT framework for public-source research and explicitly authorized, non-destructive assessment: domain/asset recon, identity and API/JS analysis, cloud/mobile surface, breach and secret intelligence, email/phone and SOCMINT, person/corporate investigation with entity resolution, GEOINT/chronolocation, image/video/audio forensics, maritime and vehicle OSINT, crypto tracing, threat actors, dark web, phishing feasibility, supply chain, vulnerability prioritization, reporting and OPSEC. Use when the user asks to investigate a person or company, map an attack surface, check breach or secret exposure, geolocate media, verify a deepfake, trace a wallet, research threat actors, or produce cited intelligence. Passive public-source collection is the default; active probes require specific authorization under §1. No exploitation, malware, unauthorized credential testing or non-public data."
 compatibility: "Any AI agent with web search plus page reading (Claude, GPT, Gemini, Llama, Mistral). Live queries need network access; bundled scripts need Python 3 or Bash. Works on Claude.ai, Claude Code, and the API."
 license: "Apache-2.0"
 metadata:
   author: "Jaime Restrepo — DragonJAR"
-  version: "2.6.0"
+  version: "2.7.0"
   category: "osint"
   tags: [osint, reconnaissance, threat-intel, geoint, socmint, breach-intel]
 ---
@@ -18,7 +18,11 @@ metadata:
 
 ## Language Adaptation Rule (MANDATORY)
 
-**Detect the language of the user's request and conduct the ENTIRE interaction in that same language** — the Agent Capability Registry, investigation plan, progress updates, questions, findings, and the final report. If the user writes in Spanish, respond in Spanish; in English, respond in English; likewise for any language. Render template labels in the user's language.
+**Canonical artifacts are English-only.** Keep repository-authored documentation, instructions, schema field names, code comments, diagnostic messages, and authored examples in English. This rule governs `SKILL.md`, `README.md`, `references/`, and `scripts/`; never translate the skill itself in place. **Exception — `README.es.md`:** maintain this file as Spanish documentation and link it to the canonical English README; it does not govern runtime behavior.
+
+**Runtime replies follow the user.** Detect the language of the user's request and conduct the interaction in that same language — the Agent Capability Registry, investigation plan, progress updates, questions, findings, and the final report. Render runtime template labels and generated reports in the user's language. This runtime adaptation never changes the canonical files.
+
+**Preserve source-language data.** Keep exact proper names, registry labels, search queries, dorks, trigger fixtures, and quoted evidence in their original language when needed for accuracy or recall. Mark such excerpts as source-language data rather than translating them.
 
 **Exception — search queries:** always query in the language that maximizes recall for the *target* (Spanish for Latin American targets, Portuguese for Brazilian targets, etc.), regardless of the user's language. See the multi-language query templates in `references/wordlists.md` (Smart Query Generator v2). Report results in the user's language.
 
@@ -77,103 +81,54 @@ The agent introspects its runtime environment (native tools, MCP servers, plugin
 1. **UCI Extension** — same capability as a UCI name but with better features (e.g., a Shodan MCP wrapping `http_request` with structured Shodan data)
 2. **Extended Capability** — a capability BEYOND the base UCI (e.g., Shodan InternetDB, VirusTotal lookup, HIBP breach check)
 
-**Known Extended Capabilities to look for:**
-
-| Extended Capability | What It Provides | Used for Investigation Types | Detect By |
-|---|---|---|---|
-| `shodan_query` | Port/service/CVE/banner data by IP | #2 Org Recon, #3 Domain Intel, #13 Infra Deep Dive | Tool name contains: shodan, internetdb, port_scan |
-| `virustotal_check` | URL/domain/IP/file reputation | #2 Org Recon, #3 Domain Intel, #11 Phishing | Tool name contains: virustotal, vt, url_scan |
-| `hibp_breach` | Password/email breach database | #4 Email Lookup, #6 Breach Check, #14 Dark Web | Tool name contains: hibp, breach, pwned, haveibeenpwned |
-| `dns_passive` | Passive DNS history, subdomain records | #3 Domain Intel, #13 Infra Deep Dive | Tool name contains: passive_dns, dns_history, securitytrails |
-| `ct_log` | Certificate Transparency log search | #2 Org Recon, #3 Domain Intel | Tool name contains: crt, certificate, transparency, cert |
-| `geoip_lookup` | IP geolocation (city, country, ISP) | #2 Org Recon, #13 Infra Deep Dive, #16 MOVINT | Tool name contains: geoip, geolocate, ip_location |
-| `image_geolocation` | AI geolocation from image analysis | #7 Image Geolocation | Tool name contains: picarta, geospy, image_geolocation, geolocate |
-| `reverse_image` | Reverse image search across engines | #7 Image Geolocation, #8 Image Forensics | Tool name contains: reverse_image, image_search, tineye |
-| `email_enrichment` | Email-to-profile, breach data by email | #4 Email Lookup, #1 Person Investigation | Tool name contains: email, epieos, holehe, clearbit |
-| `social_search` | Username/profile search across platforms | #5 Username Search, #1 Person Investigation | Tool name contains: social, username, whatsmyname, sherlock |
+Use the capability detection catalog in `references/investigation-protocols.md` §60.1; do not maintain a second list here.
 
 **Step 0.0.C — Build and Output the Registry**
 
-After introspection, the agent MUST output the registry in this EXACT compact format at the start of every investigation:
+After introspection, build the canonical registry defined in `references/investigation-protocols.md` §60.1, render it with the exact compact template in §60.2, and state each capability gap and its impact.
 
-```
-AGENT CAPABILITY REGISTRY — Date: [UTC ISO 8601]
-BASE (UCI): web_search=[tool, native|mcp] | web_scrape=[...] | http_request=[... or MISSING]
-            dns_query=[... or MISSING] | code_exec=[... or MISSING] | file_write=[... or MISSING]
-EXTENDED (MCP/native): shodan_query=[... or -] | virustotal_check=[-] | hibp_breach=[-]
-            dns_passive=[-] | ct_log=[-] | geoip_lookup=[-] | image_geolocation=[-]
-            reverse_image=[-] | email_enrichment=[-] | social_search=[-]
-GAPS: [capability] → [impact on investigation]
-DEGRADATION: Missing [capability] → Type #[N] impact [HIGH/MEDIUM/LOW]; mode [FULL|PARTIAL|MINIMAL]
-MCP SERVERS: [name]: [N] tools OR None — native tools only
-```
+**Capability Priority Rule**: prefer native UCI when it already provides equivalent data; use an MCP Extended Capability when it adds structured data or coverage. Neither overrides authorization, installation gates or source rate limits.
 
-**Capability Priority Rule**: when an Extended Capability is available via MCP, use it INSTEAD of manual HTTP or scraping for the same data (e.g., use `shodan_query` MCP rather than `https://internetdb.shodan.io/` via `http_request`) — MCP tools are faster and return structured data.
+Apply the canonical gap-handling and resolution rules in `references/investigation-protocols.md` §60.3–§60.4, then classify the impact with §60.5. If `web_search` is missing, do not claim OSINT coverage; provide a manual plan or stop. Never infer unavailable API coverage.
 
-**Gap Handling:**
-- If `web_search` is missing → OSINT investigations are NOT possible. Report this to the user and stop.
-- If `web_scrape` is missing → Source verification (§44) is limited. Proceed with caution and note the limitation.
-- If `http_request` is missing → API queries and validators (see `references/validators.md`) unavailable; use `web_scrape` as fallback for GET-only endpoints.
-- If `dns_query` is missing → use `web_scrape` on DNS-over-HTTPS (dns.google/resolve), DNSDumpster, crt.sh.
-- If `file_write` is missing → report findings in chat; no file deliverables.
-- If NO MCP servers detected → native tools only; all Tier 1 sources (`references/sources.md`) remain accessible via `web_search` + `web_scrape` + `http_request`.
-
-**Step 0.0.D — Tool Resolution Fallback Chain**
-
-For each plan action, resolve the best tool through this 4-level chain: LEVEL 0 native UCI → LEVEL 1 MCP Extended Capabilities → LEVEL 2 function-calling/plugin equivalents → LEVEL 3 browser-based fallback (find public tool UIs via web_search, extract via web_scrape). This ensures the skill works when an agent has NO MCP servers but HAS function calling, only `web_search` + `web_scrape` (minimum viable), only `web_search` (degraded — source verification limited), or no tools at all (output the plan for manual execution).
-
-**Step 0.0.E — Capability Degradation Matrix**
-
-When capabilities are missing, this matrix defines the precise impact per investigation type:
-
-| Missing Capability | Cannot Do | Fallback | Highest Impact Type |
-|---|---|---|---|
-| `http_request` | Direct API calls, validators (see `references/validators.md`), RDAP queries, bucket probes | Use `web_scrape` for GET-only endpoints; skip validators | #2 Org Recon, #6 Breach, #13 Infra (HIGH) |
-| `code_exec` | Run secret_scan.py, regex processing at scale, data parsing | Manual regex in prompts (slower, less reliable) | #3 Domain Intel, #6 Breach (HIGH) |
-| `dns_query` | Direct DNS resolution, subdomain verification | Use `web_scrape` on dns.google/resolve, DNSDumpster | #2 Org Recon, #3 Domain Intel (HIGH) |
-| `image_analysis` | AI geolocation, EXIF analysis at scale | Manual visual analysis, web-based EXIF tools | #7 GEOINT, #8 Forensics (MEDIUM) |
-| `file_write` | Generate file deliverables, JSON exports, evidence packages | Present findings in chat output only | ALL (LOW severity) |
-| ALL Extended Capabilities | Direct API access to Shodan, VT, HIBP, etc. | Use `web_search` + `web_scrape` to access web UIs | ALL (MEDIUM severity) |
-
-**Rule**: If the degradation matrix shows HIGH impact for the classified investigation type AND the required capability is missing, inform the user of the specific limitation BEFORE proceeding; offer degraded mode or stop.
-
-**This section is the brain of the skill.** The agent MUST execute Step 0.0 (A-E) before ANY other step, output the Registry, and classify the type (Step 0.1) before its first investigation action — prevents jumping straight to searching (wastes queries, leaves coverage gaps). Steps D and E only inform the plan; they require no tool calls.
+**This section is the brain of the skill.** Execute Step 0.0.A–C, build the Registry, and classify the type before the first investigation action — prevents wasted queries and coverage gaps. Apply §60.4–§60.5 when resolving tools or degradation; these steps require no extra tool calls.
 
 ### Step 0.1 — Classify the Request
 
-Parse the user's intent and classify the request into exactly ONE investigation type using the table below. If the request matches multiple types, pick the one with the **highest numeric priority** (lower number = higher priority). Each request type maps to a specific set of skill sections and a pre-built execution plan.
+Classify the request into ONE primary investigation type. Numbered sections are global: resolve each through its owning file in §3, never through a same-numbered heading elsewhere. For multiple matches, run the lowest-numbered primary first, then secondary checks; never run two full pipelines simultaneously.
+
+Source-language trigger examples (intentional `language-fixture` data) appear in routes 1, 5, and 6; keep them unchanged.
 
 | Priority | Type | Trigger Phrases / Indicators | Skill Sections | Mode |
-|---|---|---|---|---|
-| §1 | **Person Investigation** | "investigate [person name]", "find info about [name]", "who is [name]", "lookup person", "busca persona", "investiga persona", "busca todo de", "encuentra información de", "quién es" | §40 → §41 → §18 → §34 → §33 → §17 → §14 → §20 (see `references/people-investigation.md`) | Investigative |
-| §2 | **Organization Recon** | "recon [domain]", "attack surface of [company]", "map [domain]", "footprint [org]", "bug bounty recon" | §7 → §9 → §10 → §13 → §26 → §16 | Recon |
-| §3 | **Domain/Subdomain Intel** | "enumerate subdomains of [domain]", "what does [domain] expose", "DNS recon" | §7 Stages 1-2 → §11 → §15 → §26 | Recon |
-| §4 | **Email/Phone Lookup** | "lookup email", "reverse email", "phone number lookup", "investigate [email]" | §17 → §14 → §18 | Investigative |
-| §5 | **Username/Social Search** | "find someone on social media", "username search", "social media investigation", "encontrar en redes sociales" | §18 → §18.15 (SOCMINT) → §20 | Investigative |
-| §6 | **Breach/Credential Check** | "check if [email] was breached", "leaked passwords", "credential exposure", "filtraciones" | §14 → §17 → §2.2 | Investigative |
-| §7 | **Image/Video Geolocation** | "where was this photo taken", "geolocate image", "locate video", "chronolocation" | §19 → §20 | Investigative |
-| §8 | **Image/Video Forensics** | "is this image fake", "deepfake check", "forensic analysis", "verify photo" | §20 → §19 | Investigative |
-| §9 | **Cryptocurrency Tracing** | "trace wallet", "crypto investigation", "blockchain analysis", "follow bitcoin" | §21 → §7 Stage §1 | Investigative |
-| §10 | **Threat Actor Intel** | "investigate threat actor", "APT report", "malware infrastructure", "threat intel" | §22 → §7 Stage §1 → §15 → §23 | Investigative |
-| §11 | **Phishing Assessment** | "phishing feasibility", "email spoof check", "typosquat analysis" | §24 → §17 → §9 | Recon |
-| §12 | **Bug Bounty Submission** | "bug bounty report", "write finding report", "submit to HackerOne" | §29 → §28 → §30 | Recon |
-| §13 | **Infrastructure Deep Dive** | "full recon [target]", "deep investigation", "comprehensive assessment" | §7 → §25 → §26 → §27 | Recon |
-| §14 | **Dark Web Research** | "dark web", "tor .onion", "underground forum", "credentials marketplace" | §23 → §14 → §22 | Investigative |
-| §15 | **Supply Chain Investigation** | "malicious package", "npm attack", "supply chain security", "typosquat npm", "dependency confusion" | §26 → §14 → §16 | Recon |
-| §16 | **Maritime/Aviation/Vehicle OSINT** | "track ship", "flight tracking", "vessel investigation", "license plate", "vehicle OSINT" | §37 → §19 → §34 | Investigative |
-| §17 | **AI Content Verification** | "is this deepfake", "AI generated check", "document fraud", "PDF tampering", "fake video" | §36 → §20 | Investigative |
-| §18 | **Corporate Investigation** | "investigate company", "corporate structure", "beneficial ownership", "executive profiling" | §34.20 → §7 → §40 → §18 (see `references/people-investigation.md` §34.20) | Investigative |
+| 1 | **Person Investigation** | "investigate [person name]", "find info about [name]", "who is [name]", "lookup person", `busca persona`, `investiga persona`, `busca todo de`, `encuentra información de`, `quién es` <!-- language-fixture --> | `references/people-investigation.md` §40.1–40.3 → §40 → §40.5 → §41; then §18/§34/§33 and relevant pivots | Investigative |
+| 2 | **Organization Recon** | "recon [domain]", "attack surface of [company]", "map [domain]", "footprint [org]", "bug bounty recon" | `references/recon-pipeline.md` §7 → `references/identity-api-cloud.md` §9 → §10 → §13 → `references/phishing-advanced.md` §26 → `references/breach-waf-vuln.md` §16 | Authorized assessment (passive substeps only) |
+| 3 | **Domain/Subdomain Intel** | "enumerate subdomains of [domain]", "what does [domain] expose", "DNS recon" | `references/recon-pipeline.md` §7 Stages 1–2 → `references/identity-api-cloud.md` §11 → `references/breach-waf-vuln.md` §15 → `references/phishing-advanced.md` §26 | Authorized assessment (passive substeps only) |
+| 4 | **Email/Phone Lookup** | "lookup email", "reverse email", "phone number lookup", "investigate [email]" | `references/email-phone.md` §17 → `references/breach-waf-vuln.md` §14 → `references/people-investigation.md` §18 | Investigative |
+| 5 | **Username/Social Search** | "find someone on social media", "username search", "social media investigation", `encontrar en redes sociales` <!-- language-fixture --> | `references/people-investigation.md` §18 → §18.15 → `references/geoint-forensics.md` §20 | Investigative |
+| 6 | **Breach/Credential Check** | "check if [email] was breached", "leaked passwords", "credential exposure", `filtraciones` <!-- language-fixture --> | `references/breach-waf-vuln.md` §14 → `references/email-phone.md` §17 → `SKILL.md` §2.2 | Investigative |
+| 7 | **Image/Video Geolocation** | "where was this photo taken", "geolocate image", "locate video", "chronolocation" | `references/geoint-forensics.md` §19 → §20 | Investigative |
+| 8 | **Image/Video Forensics** | "is this image fake", "deepfake check", "forensic analysis", "verify photo" | `references/geoint-forensics.md` §20 → §19 | Investigative |
+| 9 | **Cryptocurrency Tracing** | "trace wallet", "crypto investigation", "blockchain analysis", "follow bitcoin" | `references/crypto-threat-darkweb.md` §21 → `references/recon-pipeline.md` §7 Stage 1 | Investigative |
+| 10 | **Threat Actor Intel** | "investigate threat actor", "APT report", "malware infrastructure", "threat intel" | `references/crypto-threat-darkweb.md` §22 → `references/recon-pipeline.md` §7 Stage 1 → `references/breach-waf-vuln.md` §15 → `references/crypto-threat-darkweb.md` §23 | Investigative |
+| 11 | **Phishing Assessment** | "phishing feasibility", "email spoof check", "typosquat analysis" | `references/phishing-advanced.md` §24 → `references/email-phone.md` §17 → `references/identity-api-cloud.md` §9 | Passive OSINT |
+| 12 | **Bug Bounty Submission** | "bug bounty report", "write finding report", "submit to HackerOne" | `references/reporting-bugbounty.md` §29 → §28 → §30 | Authorized assessment; drafting passive; sending gated |
+| 13 | **Infrastructure Deep Dive** | "full recon [target]", "deep investigation", "comprehensive assessment" | `references/recon-pipeline.md` §7 → `references/phishing-advanced.md` §25 → §26 → §27 | Authorized assessment (passive substeps only) |
+| 14 | **Dark Web Research** | "dark web", "tor .onion", "underground forum", "credentials marketplace" | `references/crypto-threat-darkweb.md` §23 → `references/breach-waf-vuln.md` §14 → `references/crypto-threat-darkweb.md` §22 | Investigative |
+| 15 | **Supply Chain Investigation** | "malicious package", "npm attack", "supply chain security", "typosquat npm", "dependency confusion" | `references/phishing-advanced.md` §35 → `references/breach-waf-vuln.md` §14 → `references/breach-waf-vuln.md` §16 | Passive OSINT |
+| 16 | **Maritime/Aviation/Vehicle OSINT** | "track ship", "flight tracking", "vessel investigation", "license plate", "vehicle OSINT" | `references/geoint-forensics.md` §37 → §19 → `references/people-investigation.md` §34 | Investigative |
+| 17 | **AI Content Verification** | "is this deepfake", "AI generated check", "document fraud", "PDF tampering", "fake video" | `references/geoint-forensics.md` §36 → §20 | Investigative |
+| 18 | **Corporate Investigation** | "investigate company", "corporate structure", "beneficial ownership", "executive profiling" | `references/people-investigation.md` §34.20 → `references/recon-pipeline.md` §7 → §40/§18 in the person file | Investigative |
 
-**Conflict resolution:** with multiple matching types, run the highest-priority one first and incorporate secondary-type checks only after the primary path completes. Never run two full pipelines simultaneously.
-
-**Phone Investigation Enhancement:** when the target is primarily a phone number, prioritize 17 → 17.6 → 17.5 → 18.9 → 14; country-specific phone intel (§17.6.4) is critical for international numbers. See `references/email-phone.md` (anti-hallucination rules §17.6.5, anti-block strategies, country formats).
+**Phone enhancement:** prioritize `references/email-phone.md` §17 → §17.6 → §17.5 → `references/people-investigation.md` §18.9 → `references/breach-waf-vuln.md` §14; use §17.6.4 for country formats and §17.6.5 for anti-hallucination.
 
 ### Step 0.2 — Select Sources (Auth-Free First)
 
 For the classified investigation type, use this source priority matrix. Execute in tiers: complete Tier 1 before requesting anything from Tier 2, and Tier 2 before Tier 3.
 
+**Route mode gate:** linked sections are not blanket authorization. Apply `references/recon-pipeline.md` §7: Passive OSINT permits public-source queries only; active probes require §1 authorization. External submissions require `references/reporting-bugbounty.md` §29's communication gate.
+
 - **Tier 1 — FREE, no registration, no API key** (execute always): `web_search` + `web_scrape` (native), crt.sh, Wayback CDX, RDAP, Wikidata, Shodan InternetDB, HudsonRock Cavalier, VirusTotal web, OTX, Google dorking, HIBP website search, DNSDumpster, GitHub Search, NVD/CISA KEV, Google Maps/Earth, blockchain explorers, archive.today
-- **Tier 2 — free but requires registration** (ask the user ONCE per source per session): Hunter.io, Shodan full, Censys, SecurityTrails, FOFA, ZoomEye, IntelX, Tracxn, Crunchbase. Local CLI tools (no account): PhoneInfoga, Holehe, theHarvester
+- **Tier 2 — free but requires registration** (ask ONCE per source): Hunter.io, Shodan full, Censys, SecurityTrails, FOFA, ZoomEye, IntelX, Tracxn, Crunchbase, Equasis. Local tools without an account (PhoneInfoga, Holehe, theHarvester) require an explicit install gate, not signup; see `references/sources.md`.
 - **Tier 3 — paid / API key** (warn the user explicitly before any use): DeHashed, PimEyes, FaceCheck.id, Shodan API, Maltego, Recorded Future, DomainTools
 
 **Full access tables, per-source "when to ask" guidance, and the Tier 2/Tier 3 ask-the-user prompt templates (rendered in the user's language): `references/sources.md`.**
@@ -185,7 +140,7 @@ Based on the classified type (Step 0.1) and available sources (Step 0.2), the ag
 ```
 INVESTIGATION PLAN: [classified type name]
 Target: [extracted target from user request]
-Mode: [Investigative or Recon]
+Mode: [Passive OSINT | Authorized assessment | Investigative]
 Date: [UTC ISO 8601]
 Agent Capabilities: [from Step 0.0 — list available UCI + Extended capabilities]
 Capability Gaps: [list missing capabilities and their impact]
@@ -221,41 +176,41 @@ PHASE 4 — Correlation, Contradiction Resolution & Reporting
 
 **Adaptive Execution Rules:**
 1. **Parallel batches**: within each BATCH, independent queries MUST run in parallel (simultaneous tool calls).
-2. **Search cache**: before any query, check the dedup log; reuse equivalent results. Normalize queries (lowercase, strip whitespace, ignore `site:` variations). Log format: `{query_hash, results_count, phase, timestamp}`.
+2. **Search cache**: check the dedup log before each query. Normalize case/whitespace and engine-specific syntax, but NEVER ignore `site:`, quotes, `filetype:` or exclusions: they change scope. Log `{query_hash, results_count, phase, timestamp}`.
 3. **Circuit breaker**: 3 consecutive queries with zero useful findings (incl. blocked/errored) → stop the phase and reassess: change strategy, try different context terms, or skip if low yield.
 4. **Dynamic priority**: strong Phase 1 results on one angle (e.g., LinkedIn found) → promote related later-phase queries next.
-5. **Tool selection**: for each action, name the tool from the Registry (Step 0.0) — prefer MCP Extended Capabilities over UCI base.
+5. **Tool selection:** use the best authorized tool from the registry; native UCI for equivalent data, MCP extensions for additional structured coverage.
 6. **Rate limits**: per-source, per-investigation — see `references/investigation-protocols.md` §51.4.
 
 **Sub-Investigation Spawning:**
 
 | Trigger | Spawn Type | Depth | Budget |
 |---|---|---|---|
-| Person name found during Org recon | Person Investigation | Quick (10 queries) | Draws from parent budget |
-| New domain found during Supply Chain recon | Domain Intel | Quick (10 queries) | Draws from parent budget |
-| Crypto wallet found during Person investigation | Crypto Tracing | Quick (10 queries) | Draws from parent budget |
-| Dark web mention of target | Dark Web Research | Quick (10 queries) | Draws from parent budget |
-| Email found during Phone investigation | Email Lookup | Quick (10 queries) | Draws from parent budget |
+| Person name found during Org recon | Person Investigation | Quick (8+2) | Draws from parent budget |
+| New domain found during Supply Chain recon | Domain Intel | Quick (8+2) | Draws from parent budget |
+| Crypto wallet found during Person investigation | Crypto Tracing | Quick (8+2) | Draws from parent budget |
+| Dark web mention of target | Dark Web Research | Quick (8+2) | Draws from parent budget |
+| Email found during Phone investigation | Email Lookup | Quick (8+2) | Draws from parent budget |
 | Multiple people with same name found | Entity Resolution (§34.19) | Inline | Zero extra budget |
 
-**Constraints:** max 2 active; no recursive spawning (depth 1); findings inherit the parent's confidence downgrade (+1 tier penalty); merge into the parent report under "Related Findings"; do not spawn if the parent budget has <15 queries remaining.
+**Constraints:** use sub-agents only when Task/swarm exists; otherwise run sequentially within the same budget. Max 2 concurrent sub-agents plus one coordinator, depth 1; child findings need independent verification and do not inherit a confidence downgrade. Merge under "Related Findings"; never spawn when budget is insufficient.
 
 ### Step 0.4 — Conflict Prevention Rules
 
 1. **One investigation at a time.** Multiple targets: process sequentially.
-2. **Never run the full Recon Pipeline (§7-§15) for Person Investigations.** Person investigations use §40, §41, §18, §34, §33, §17, §14, §20.
+2. **Person routing:** load `references/people-investigation.md` §40.1–40.3 before §40, finish with §40.5 and §41. Never run the full recon pipeline merely because a person owns a domain.
 3. **Never run offensive techniques for Investigative Mode.** No port scans, no active probing, no user enumeration endpoints.
 4. **Dedup before deepening.** After Phase 1, deduplicate findings; enrich only UNIQUE discoveries.
-5. **API key gate.** If a Tier 3 source is needed and the user declines, do NOT fall back to Tier 2 for the same data.
+5. **API key gate.** If a Tier 3 source is declined, continue with available sources or report the gap; never seek another credential-bearing source for the same data.
 6. **Output only what's found.** Zero results → report "No results found" with confidence TENTATIVE. Never fabricate data.
 7. **Citation discipline (ENFORCED).** Every fact must reference its source. Format: `[Source Name | URL] → [finding] (confidence: [level])`. No source = no assertion. See §2.2.
 8. **Cross-contamination ban.** Data from Profile A MUST NEVER be attributed to Profile B unless both are confirmed as the same person.
 9. **Safety guardrails override.** Even if the user asks for something risky, Section 1 takes precedence.
-10. **URL Validation Gate (§44).** Before citing ANY URL as a source, the agent MUST have actually visited it. See `references/investigation-protocols.md` §44.
+10. **URL gate (`references/investigation-protocols.md` §44).** Read the source before citing content. A SERP URL/snippet proves discovery only; unavailable content must be labelled unverified, not quoted as evidence.
 11. **Universal Anti-Hallucination Protocol (§40.2).** Applies to ALL investigation types. See `references/people-investigation.md` §40.2.
-12. **Source freshness filter (§45).** Sources older than 2 years without recent corroboration get automatic confidence downgrade. See `references/investigation-protocols.md` §45.
+12. **Freshness (`references/investigation-protocols.md` §45).** Record `as_of` separately from confidence; old evidence downgrades current-state claims, not durable historical facts.
 13. **Contradiction flagging (§42).** When two sources of similar reliability tier disagree, flag the contradiction explicitly. See `references/investigation-protocols.md` §42.
-14. **MCP-first execution.** When an Extended Capability is available, use the MCP tool instead of manual access.
+14. **Tool-first execution.** Use the best authorized registry tool: native UCI for equivalent data, MCP extensions for added structured coverage.
 
 ### Step 0.5 — Progress Communication
 
@@ -268,29 +223,35 @@ PHASE 4 — Correlation, Contradiction Resolution & Reporting
 
 ## 1. Authorization and Legal Posture
 
-This skill is for assets the operator owns or has written authorization to assess. Ask once if authorization isn't established. Once asserted, proceed without re-asking. **Always-on guardrails**: never weaken auth/rate limits/safety controls, no destructive probes without explicit authorization, never paste real PII/credentials into cloud-hosted LLMs, never take action outside scope, never use validated credentials for anything except read-only verification.
+This skill defaults to passive public sources. Ask once when authorization or scope is unclear. Active probes (port scans, zone transfers, fuzzing, WAF testing, user enumeration) require explicit authorization for that class of action; read-only public metadata is not permission to probe. Never weaken controls, evade blocks, access non-public data, send PII/secrets to third-party LLMs or proxies, or act outside scope. Credential validation is read-only, separately authorized, limited to the provider endpoint, and never reused for access. Otherwise skip it and report the candidate as unverified.
 
 ---
 
 ## 2. Core Framework (references contain full specifications)
 
 ### §2.1 Confidence Levels
-Every assertion carries a confidence level: **TENTATIVE** (single source or unverified), **FIRM** (two independent sources, or one primary with verified provenance), **CONFIRMED** (3+ independent corroborations — tier rules in §2.3). Identity linkage needs 3 weak signals, or 1 strong + 1 weak. Upgrade paths: `references/people-investigation.md` §33.
+Every assertion carries confidence. Apply these thresholds only after source independence, provenance, and contradictions have been checked:
+
+- **TENTATIVE** — one source, unverified data, or only T5–T6 sources.
+- **FIRM** — at least 2 independent sources, OR 1 directly observed primary source with verified provenance.
+- **CONFIRMED** — at least 3 independent corroborations, including either 2 independent T1–T2 sources, OR 1 T1 source plus 2 independent T3–T4 sources, OR 3 independent T1–T4 sources.
+
+Same publisher/database counts as one source; T5/T6 never provide FIRM or CONFIRMED. Identity linkage is a separate gate: 3 independent weak signals, or 1 directly observed strong signal plus 1 independent weak signal, with no unresolved contradiction. One source never confirms identity. Canonical gate: `references/people-investigation.md` §33. Confidence is separate from freshness.
 
 ### §2.2 Output Format & Source Citation
-Every finding uses this schema: `id, module, asset_key, category, severity, confidence, title, description, evidence (url, timestamp, sha256, raw), references, remediation`. **Citation discipline (MANDATORY)**: Format `[Source Name | URL] → [finding] (confidence: [level])`. Every fact MUST include explicit source attribution. Provenance chain: `Search query → Result URL → Extracted data → Confidence level`. For person investigations, use the Per-Person Report Structure (§41 in `references/people-investigation.md`).
+Every human-readable finding includes `id, module, asset_key, category, severity, confidence, title, description, evidence (url, timestamp, sha256, redacted_excerpt), references, remediation`. **Citation discipline (MANDATORY)**: Format `[Source Name | URL] → [finding] (confidence: [level])`. Every fact MUST include explicit source attribution. Provenance chain: `Search query → Result URL → Extracted data → Confidence level`. Persist structured findings with the canonical JSON schema in `references/reporting-bugbounty.md` §50, which also records freshness, identity linkage, source identity, and corroboration. For person investigations, use the Per-Person Report Structure (§41 in `references/people-investigation.md`).
 
 ### §2.3 Source Reliability Tiers
-Six tiers (T1 Official/Government → T6 Anonymous/UGC). CONFIRMED requires 2+ T1-T2 sources, OR 1 T1 + 2 T3+, OR 3+ independent T1-T4 sources. T5/T6 alone NEVER provide FIRM or CONFIRMED. See `references/people-investigation.md` §33.2-33.3.
+Six tiers (T1 Official/Government → T6 Anonymous/UGC). Apply the canonical thresholds in §2.1 after checking provenance, independence, and contradictions; tier quality informs those thresholds but never replaces them. Same publisher/database counts as one source. T5/T6 alone NEVER provide FIRM or CONFIRMED. Identity linkage is governed separately by `references/people-investigation.md` §33.
 
 ### §2.4 Severity Rubric
-CRITICAL / HIGH / MEDIUM / LOW / INFO with escalation rules (HSTS on auth path → HIGH, wildcard CORS+creds → HIGH, CISA KEV match → CRITICAL). See `references/reporting-bugbounty.md` §4.
+CRITICAL / HIGH / MEDIUM / LOW / INFO. Judge demonstrated impact, exploitability, exposure and evidence; never assign CRITICAL from a vendor match, stale breach count or interest score alone. See `references/reporting-bugbounty.md` §4.
 
 ### §2.5 OPSEC
-Sock-puppet management, detectability tagging (Low/Medium/High), detection-aware probing with back-off ladder, validator discipline. See `references/reporting-bugbounty.md` §54 (Investigator OPSEC Enhancement — digital footprint minimization, infrastructure security, counter-surveillance, evidence chain protection, burnout prevention).
+Footprint minimization, detectability tagging (Low/Medium/High), stop/back-off behavior, validator discipline. See `references/reporting-bugbounty.md` §54 (Investigator OPSEC Enhancement — digital footprint minimization, infrastructure security, counter-surveillance, evidence chain protection, burnout prevention).
 
 ### §2.6 Investigation Modes
-**Reconnaissance Mode** (offensive): bursts, parallel, rate-limited. **Investigative Mode** (threat intel/attribution): slow, single-threaded, sock-puppet only, court-grade chain of custody.
+**Passive OSINT** (default): public metadata/archives, no target-specific active probe. **Authorized assessment**: only §1-approved active actions. **Investigative Mode**: low-rate, identity-separated, evidence-first. Parallelize only independent calls that respect source limits.
 
 ---
 
@@ -340,7 +301,7 @@ Sock-puppet management, detectability tagging (Low/Medium/High), detection-aware
 
 ## Person Investigation Orchestrator Summary (§40-§41)
 
-The Person Investigation Query Orchestrator (§40) provides the EXACT query sequence for person investigations: 5 phases (Anchor Discovery → Profile Deepening → Digital Footprint → Correlation → Source Provenance), 3 depth levels (Quick/Standard/Deep), early-stop criteria, pre-built query library (§40.6), no-login LinkedIn strategy (§40.1), Anti-Hallucination Protocol (§40.2 — applies to ALL types), nickname/variant expansion (§40.3), Final Validation Gate (§40.5), and country pivots (§40.6.5). Output uses the Per-Person Report Structure (§41). All content in `references/people-investigation.md` §40-41.
+Person flow: `references/people-investigation.md` §40.1–40.3 → five phases §40 → Final Gate §40.5 → report §41. Budgets: Quick 8 searches+2 reads, Standard 18+7, Deep 35+15, including final verification; §40.2 applies to every investigation type.
 
 ---
 
@@ -351,7 +312,7 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 | §42 Contradiction Resolution | Tier-based rules for conflicting sources | `references/investigation-protocols.md` §42 |
 | §43 Result Quality Gate | Signal scoring (0-100), cross-referencing, batch assessment | `references/investigation-protocols.md` §43 |
 | §44 URL Validation Gate | No fabricated URLs; visit-before-cite | `references/investigation-protocols.md` §44 |
-| §45 Source Freshness | Freshness classification; staleness downgrades | `references/investigation-protocols.md` §45 |
+| §45 Source Freshness | Freshness classification; currentness separate from confidence | `references/investigation-protocols.md` §45 |
 
 ---
 
@@ -372,13 +333,13 @@ The Person Investigation Query Orchestrator (§40) provides the EXACT query sequ
 
 ## Reference Files
 
-Four files carry no numbered sections; the other twelve are indexed in §3 and §5-§6.
+Load only what the current step needs; §3 owns numbered sections. Load these files by purpose:
 
 | File | Load when |
 |---|---|
 | `references/sources.md` | You need a live source, its access tier or a signup URL |
 | `references/regex-catalog.md` | You scan code or config for secrets, tokens and endpoints |
-| `references/validators.md` | You verify a candidate credential or enumerate a provider |
+| `references/validators.md` | Read-only credential validation under §1 |
 | `references/wordlists.md` | You brute-force paths, buckets or vendor fingerprints |
 | `references/reporting-bugbounty.md` | Report writing, bug bounty workflow, tool catalog, evidence chain, OPSEC, skill maintenance |
 | `references/investigation-protocols.md` | Quality gates, URL validation, freshness, adversarial and multi-agent protocols |
@@ -387,33 +348,32 @@ Four files carry no numbered sections; the other twelve are indexed in §3 and �
 
 ## Examples
 
-- "Who is behind this domain?" → §7-8 recon pipeline, then §9 identity fabric, then §18 people, then §40-41 per-person report.
-- "Is this photo from last week's protest?" → §19 GEOINT: EXIF, shadow analysis, chronolocation.
-- "Did my key leak?" → §14 breach intel, §11 secret-pattern scan, then read-only validation via `references/validators.md`.
+- "Who is behind this domain?" → `references/recon-pipeline.md` §7–8, then `references/identity-api-cloud.md` §9, then `references/people-investigation.md` §18 and §40–41.
+- "Is this photo from last week's protest?" → `references/geoint-forensics.md` §19: EXIF, shadow analysis, chronolocation.
+- "Did my key leak?" → `references/breach-waf-vuln.md` §14 breach intel, then `references/identity-api-cloud.md` §11 secret-pattern scan, then read-only validation via `references/validators.md`.
 
 ## Troubleshooting
 
 - A source returns nothing: apply the §51 anti-block chain and run `scripts/check_sources.sh` before retrying.
 - Two sources disagree: apply §42 contradiction resolution before reporting either.
 - A URL looks fabricated: §44 gate, visit before citing.
-- Full runbook: `references/investigation-protocols.md` §55-57, and self-test prompts in §32.
+- Full runbook: `references/investigation-protocols.md` §55–57. Self-test prompts: `references/reporting-bugbounty.md` §32.
 
 ---
 
 ## Changelog
 
-### v2.6.0 — Gap coverage: Wikidata pivots, camera forensics, ACARS, keyless refreshes
+### v2.7.0 — Verified OSINT method integration
+Gap-driven query planning, GEOINT coverage and measurement, chronolocation, reverse-image derivatives, and analytics-identifier leads. Details: `references/reporting-bugbounty.md` §53.
 
+### v2.6.0 — Gap coverage
 Details: `references/reporting-bugbounty.md` §53.
 
-### v2.5.1 — Agent Skills guide compliance
+### v2.5.1 — Agent Skills compliance
+Frontmatter lint.
 
-kebab-case name, negative trigger, examples, troubleshooting, DRY reference table, frontmatter lint.
+### v2.5.0 — Acoustic GEOINT
+§58–59 and Git History Identity.
 
-### v2.5.0 — Acoustic GEOINT, Git History Identity
-
-New §58 and §59; 8 sources added, 6 dead removed.
-
-### v2.4.0 — Cross-Skill Integration + Testing
-
+### v2.4.0 — Cross-Skill Integration & Testing
 Details: `references/reporting-bugbounty.md` §53.

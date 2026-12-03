@@ -1,6 +1,6 @@
 # Strategic Assessment Reference
 
-> **Part of:** OSINT Skill v2.6.0 by Jaime Restrepo — DragonJAR
+> **Part of:** OSINT Skill v2.7.0 by Jaime Restrepo — DragonJAR
 > **Canonical location:** `references/strategic-assessment.md`
 
 Interpretive assessment of multi-actor events (conflicts, sanctions, corporate wars, political crises, "what does X mean for Y"). Use AFTER collection is done — the failure mode here is "wrong framework", not "missing data". Feeds §56 (Analytic Standards) judgments; all likelihood language comes from §56.1.
@@ -29,7 +29,7 @@ Citation rule: **cite the number, never absorb the news article's narrative.** I
 3. **Indirect beneficiaries** — who gains regardless of outcome (insurers, arms suppliers, arbitrageurs, political opportunists).
 4. **Latent influencers** — actors with unexercised leverage (regulators, lenders, transit states, standards bodies).
 
-Completeness check: **"who is conspicuously silent?"** — silence from an actor with obvious stakes is itself data.
+Completeness check: **"who is conspicuously silent?"** Silence is data only when coverage was actually observed: name the channels searched, dates, and whether the actor could reasonably respond there. If coverage is absent or incomplete, record "not observable" rather than interpreting silence.
 
 ---
 
@@ -55,7 +55,7 @@ Build a matrix where each cell answers "what is row-player calculating about col
 | B | ? | — | ? |
 | C | ? | ? | — |
 
-Mark each cell: known / inferred / blank. A finished matrix with <50% filled is a collection failure — go back to Phase 1 with the specific blanks as search queries.
+Mark each cell: known / inferred / not observable / N/A. "Not observable" means the available coverage cannot reveal the calculation; "N/A" means the cell does not apply. Neither is evidence of absence. Record coverage per row/column. Do not force a target fill percentage; return to Phase 1 only for material blanks where collection is feasible and authorized.
 
 ---
 
@@ -74,12 +74,14 @@ Per scenario:
 - Trigger conditions (observable)
 - Decision nodes (where actors' choices diverge)
 - Probability (§56.1 ladder — never bare percentages)
-- **Watch signals:** the specific observable indicators that confirm/refute this scenario, with named sources to monitor (e.g. "watch the shipping-insurance premium feed; a >2× spike confirms escalation")
+- **Watch signals:** the specific observable indicators that would increase/decrease support, with named sources to monitor (e.g. "watch the shipping-insurance premium feed; a >2× spike would support escalation")
 - Early-warning source: which feed/registry/market reports it FIRST
+
+**People/dossier limit:** shell-company, fraud, compromise, or unusual digital-signal patterns in a person investigation are hypotheses, not findings of intent. State the alternative explanations (legitimate corporate structure, career change, shared infrastructure, account migration, public-record error) and the evidence needed to discriminate. Use "consistent with", "may indicate", or a §56.1 likelihood with confidence recorded separately; never "proves", "is a shell", or "is fraudulent" without direct, independently verified evidence.
 
 ## Prediction Matrix Deliverable
 
-| Likely next move | Timeline | Alternative scenario (probability) | Confirming signal | Refuting signal | Monitor at |
+| Likely next move | Timeline | Alternative scenario (§56.1 likelihood + separate confidence) | Supporting signal | Refuting signal | Monitor at |
 |---|---|---|---|---|---|
 | … | … | … | … | … | … |
 
@@ -90,7 +92,8 @@ Per scenario:
 - **Framework absorption:** accepting the source's causal story with its data.
 - **Mirror-imaging:** assuming the adversary prices outcomes as you would.
 - **Single-clock error:** judging a generational strategy by an electoral-cycle yardstick.
-- **Silent-actor blindness:** ignoring layer-4 actors because they did nothing visible.
+- **Silent-actor overreach:** treating missing public activity as strategic silence without observed channel coverage and dates.
 - **Completeness theater:** a full matrix where every cell was filled from one think-tank piece (source laundering, §56.6 independence test).
+- **Intent collapse:** turning shell/fraud/digital-signal hypotheses into conclusions without direct evidence and competing explanations.
 
 **Report template hook:** scenarios + prediction matrix land in the deliverable's "Assessment" section (§56.2 taxonomy); the watch-signal table is the monitoring hand-off to the user.

@@ -2,9 +2,11 @@
 
 ## 7. Recon Pipeline (5 Stages)
 
+**Mode gate (applies to every stage):** default to **passive mode** — third-party DNS/CT/archive/asset databases, public repositories and already-published data. **Active mode** is a separate, explicitly authorized operation: direct target traffic or probing (AXFR/zone transfer, DNS brute force, `naabu`, `masscan`, `nuclei`, `ffuf`, `httpx` against the target, vulnerability probes and 403/WAF bypass). Confirm that the target, paths, methods, ports and rate are in scope under §1 in `SKILL.md` **before** each active command; stop when authorization is absent or withdrawn. Prefer a passive source when it answers the same question. Investigative Mode remains passive-only.
+
 ### Stage 1 - Seed Discovery
 Establish ground truth of who/what the target is.
-- **RDAP** (replaced WHOIS for gTLDs, Jan 2025): structured JSON domain registration via rdap.org; WHOIS sunsetted by ICANN — use RDAP (RFC 9082/9083) as primary, WHOIS only for ccTLDs still supporting it
+- **RDAP first**: structured JSON domain registration via rdap.org (RFC 9082/9083); availability and redaction vary by registry and TLD. Use WHOIS where the registry still provides it, and correlate both rather than assuming a global cutover date.
 - ASN enumeration (Hurricane Electric BGP Toolkit, RIPEstat, BGPView)
 - DNS records (A/AAAA/MX/TXT/NS/SOA/CAA)
 - Certificate Transparency history (crt.sh, Censys)
@@ -13,18 +15,18 @@ Establish ground truth of who/what the target is.
 
 ### Stage 2 - Asset Expansion
 Discover everything belonging to the target.
-- Subdomain enumeration (passive: crt.sh, VirusTotal, OTX, Shodan; then permutations/bruteforce)
-- **Subdomain tools (extended)**: Chaos (ProjectDiscovery research dataset), OneForAll, Amass (OWASP), Assetfinder
+- Subdomain enumeration (passive: crt.sh, VirusTotal, OTX, Shodan; add permutations/bruteforce only after the §1 active-mode gate in `SKILL.md`)
+- **Subdomain tools (extended)**: Chaos (ProjectDiscovery research dataset, dataset use only); OneForAll, Amass (OWASP), and Assetfinder only in passive collection modes — any target DNS brute force, resolution, or direct request requires the §1 active-mode gate
 - Cloud bucket permutations (6 prefixes x 15 suffixes per provider - see references/wordlists.md)
 - Typosquat generation (dnstwist variants, resolve, RDAP)
 - Wayback CDX archive endpoints
 - Mobile app discovery (Android: google-play-scraper; iOS: iTunes Search API)
-- DNS deep walking (NSEC, AXFR opportunism)
+- DNS deep walking (NSEC; AXFR only with explicit active-mode authorization under §1 in `SKILL.md`)
 - LinkedIn employee enumeration, email-pattern derivation
 
 ### Stage 3 - Enrichment
 Add depth to discovered assets.
-- Port + service detection (Shodan InternetDB free, naabu/masscan if authorized; also FOFA, ZoomEye, Criminal IP, Netlas.io for broader coverage)
+- Port + service detection (passive: Shodan InternetDB, FOFA, ZoomEye, Criminal IP, Netlas.io; direct `naabu`/`masscan` only after the §1 active-mode gate in `SKILL.md`)
 - TLS handshakes (cert chain, JARM, favicon mmh3 hash)
 - Web tech detection (httpx with ~600 signatures; WhatWeb for CMS/framework/plugin identification; LeakIX for exposed data/files)
 - WAF/CDN inference, origin discovery (see Section 15)
@@ -47,7 +49,7 @@ Add depth to discovered assets.
 | Cert-CN pivot | `ssl.cert.subject.CN:"<cn>"` |
 | Host-key fingerprint pivot (origin behind CDN/Tor) | `ssh.fingerprint:"..."` / `ssl.cert.fingerprint:"..."` |
 
-Cross-reference hits with VirusTotal/hashes (Section 12) and the C2 chatter feeds (crypto-threat-darkweb §23). Censys equivalents use `services.tls.certificates.leaf_data.subject` / `services.ssh.server_host_key` syntax.
+Cross-reference hits with VirusTotal/hashes (`references/identity-api-cloud.md` §12) and the C2 chatter feeds (`references/crypto-threat-darkweb.md` §23). Censys equivalents use `services.tls.certificates.leaf_data.subject` / `services.ssh.server_host_key` syntax.
 
 **New-certificate watch (lookalike pre-detection):** Certstream (`wss://certstream.calidog.io/`) streams every CT-log issuance in real time; filter by Levenshtein similarity ratio ≥0.75–0.8 against watched domains + brand keywords to flag lookalike certificates at issuance — the earliest possible phishing warning. crt.sh niceties: `exclude=expired` param; tldextract-based exclusion of legitimate same-brand certs reduces false positives (§35 in phishing-advanced for the response playbook).
 - API discovery (Swagger, GraphQL, Postman - see Section 10)
@@ -58,7 +60,7 @@ Cross-reference hits with VirusTotal/hashes (Section 12) and the C2 chatter feed
 
 ### Stage 4 - Exposure Analysis
 Convert assets into findings.
-- Nuclei (15 always-on checks + optional binary)
+- Nuclei (active-mode only under §1 in `SKILL.md`; prefer passive CVE/banner correlation for an initial exposure hypothesis)
 - TLS deep audit (sslyze, testssl.sh)
 - Breach x identity correlation (HudsonRock Cavalier + HIBP + DeHashed + IntelX)
 - Misconfiguration probes (.git/config, .env, phpinfo, actuators, _cat/indices)
@@ -74,25 +76,25 @@ Make the work usable.
 
 ### Stage 5.1 — Post-Recon Confirmation Chain (CLI)
 
-Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate CLI tool with the canonical command line. **Always verify with the lowest-noise tool first** (httpx), then escalate.
+Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate CLI tool with the canonical command line. **Always verify with the lowest-noise tool first** (httpx), then escalate. The commands below are **active-mode examples**, not passive substitutes: apply the §1 gate in `SKILL.md` to the confirmed target/scope and respect its rate limit before running them.
 
 | Step | Tool | What it filters | Canonical command |
 |---|---|---|---|
-| 1. Live hosts | `httpx` | Discovered subdomains/URLs → live hosts with status code, title, tech-detect | `httpx -l subs.txt -sc -title -tech-detect -o live.txt` |
+| 1. Live hosts | `httpx` | Discovered subdomains/URLs → live hosts with status code, title, tech-detect | `cat subs.txt \| httpx -sc -title -tech-detect -o live.txt` |
 | 2. Open ports | `naabu` | Live hosts → open TCP ports (top-100 by default; expand with `-top-ports 1000`) | `naabu -list live.txt -top-ports 1000 -o ports.txt` |
 | 3. Known-CVE match | `nuclei` | Live URLs or live hosts → CVE banner matches (templates per `references/wordlists.md`) | `nuclei -l live.txt -t cves/ -o findings_cves.txt` |
-| 4. Web content fuzz | `ffuf` | One root URL → directories/files (use `~/SecLists/Discovery/Web-Content/common.txt`) | `ffuf -w ~/SecLists/Discovery/Web-Content/common.txt -u https://FUZZ.<DOMAIN> -mc 200,301,302,403` |
+| 4. Web content fuzz | `ffuf` | One root URL → directories/files (use `~/SecLists/Discovery/Web-Content/common.txt`) | `ffuf -w ~/SecLists/Discovery/Web-Content/common.txt -u https://<DOMAIN>/FUZZ -mc 200,301,302,403` |
 | 5. 403 bypass | `byp4xx` | One URL → header-tricks that may flip 403 → 200 | `byp4xx -u https://<DOMAIN>/admin` |
-| 6. Endpoint verification | `httpx` | URLs from Google-dork output → confirm still live before reporting | `echo "https://url-encontrada" \| httpx -sc -title -mc 200,301,302,403` |
+| 6. Endpoint verification | `httpx` | URLs from Google-dork output → confirm still live before reporting | `echo "https://example.com/found-url" \| httpx -sc -title -mc 200,301,302,403` |
 
-**Sequencing discipline:** never run `nuclei` or `ffuf` against a target before confirming authorization in §1; never report a finding without first passing it through `httpx` (filters dead URLs); never batch output to a client without a final `httpx -sc -title -mc 200,301,302,403` pass.
+**Sequencing discipline:** §1 in `SKILL.md` gates `naabu`, `masscan`, `nuclei`, `ffuf`, `byp4xx` and every direct target request in this chain; `httpx` from stdin (`-u` is the single-target alternative) also sends active traffic. Re-check dynamic claims with the narrowest authorized method. A dead live URL requires alternate or archived content verification before the claim is reported as current; transport failure alone neither confirms the claim nor invalidates preserved evidence. Keep the final client output scoped to verified findings and redact credentials/PII before export.
 
 **Remediation template (one line per fix):** once the findings file is closed, write `remediation_<DOMAIN>.txt` with one bullet per actionable item — e.g. "Rotate all keys found in exposed `.env` files"; "Add `X-Robots-Tag: noindex, nofollow` to `/private/`"; "Move `.git` outside the webroot". The remediation file is the contract that closes the engagement.
 
 ### Pipeline Priority (highest signal density first)
 1. Breaches (HudsonRock Cavalier + HIBP + DeHashed + IntelX)
 2. GitHub recon (code-search dorks)
-3. Nuclei misconfig sweep
+3. Nuclei misconfiguration sweep (authorized assessment only; §1 active-mode gate)
 4. Cloud buckets
 5. Ports (Shodan InternetDB)
 6. Email OSINT
@@ -103,9 +105,8 @@ Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate 
 11. ASN + reverse DNS
 12. RDAP/WHOIS
 13. archive.today captures
-—
-15. Security headers
-16. Supply chain (package registries, typosquat)
+14. Security headers
+15. Supply chain (package registries, typosquat)
 
 ### Time Budgeting
 
@@ -145,7 +146,9 @@ Once a Stage-2/3 sweep surfaces candidate findings, hand off to the appropriate 
 ### Edge Types (expanded)
 RESOLVES_TO, HOSTED_ON, IN_NETBLOCK, BELONGS_TO_ASN, LISTED_IN_CERT, OWNED_BY, ALIAS_OF, BREACHED_FROM, EMPLOYED_BY, HOSTS_REPO, TYPOSQUAT_OF, EXPOSES, REQUIRES_AUTH, LEAKS_SCHEMA, CONTAINS_SECRET, TALKS_TO_HOST, HAS_SOCIAL_ACCOUNT, LOCATED_AT, REGISTERED_TO, COMMUNICATES_VIA, USES_SERVICE, DEPLOYED_ON, VISUAL_LINK, SHARES_NS_WITH, SHARES_MX_WITH
 
-Pivot rule for the shared-infrastructure edges: domains sharing name servers or mail servers (especially on niche providers) cluster under one operator even when WHOIS is redacted — enumerate all domains on the same NS/MX pair via passive-DNS sources (§8.3) to expand the cluster.
+Pivot rule for the shared-infrastructure edges: domains sharing name servers or mail servers are a **clustering hypothesis**, not proof of one operator, even on niche providers or when WHOIS is redacted. CDN and hosting providers, managed DNS/mail services, and shared tenant infrastructure produce false positives. Enumerate domains on the same NS/MX pair via passive-DNS sources (§8.3) as candidate leads, then require target-specific ownership evidence under `references/identity-api-cloud.md` §9.3.1 before assigning `OWNED_BY`.
+
+**Analytics-identifier pivot (lead only):** extract legacy `UA-<account>-<property>` and current `G-<measurement-id>` / `GTM-<container-id>` values from live pages and existing archived captures, then group domains by the exact identifier. Preserve the observed live/archive dates; shared agency templates, reused containers, or later ownership changes can explain a match. Treat each cluster as an `ALIAS_OF`/`VISUAL_LINK` candidate lead, never ownership proof. Reuse the §8 archival workflow rather than creating a separate capture process. Source: [Bellingcat, Using the Wayback Machine and Google Analytics to Uncover Disinformation Networks](https://www.bellingcat.com/resources/2024/01/09/using-the-wayback-machine-and-google-analytics-to-uncover-disinformation-networks/).
 
 ### Discipline Rules
 - Every discovery is a typed asset, never a free-floating string
@@ -167,13 +170,13 @@ Pivot rule for the shared-infrastructure edges: domains sharing name servers or 
 - **PageStash** (pagestash.app) — modern web archival tool for OSINT investigations
 - **Wayback CDX API advanced**: wildcard search (`*`), date range filtering, MIME type filtering, status code filtering, collapse deduplication
 - **EBU Spotlight Archival Guide** (spotlight.ebu.ch) — advanced Wayback Machine techniques for journalists/investigators
-- **Technique**: When investigating a target, archive ALL discovered pages immediately using both archive.today and Wayback — services disappear frequently
+- **Technique**: select relevant pages and archive a minimal evidence set (claim-bearing pages, referenced assets and timestamps), using archive.today or Wayback where publication would expose sensitive URLs or personal data. Avoid blanket submission of personal, credentialed or out-of-scope pages to third-party archives; record what was intentionally not archived.
 
 ### JA4+ TLS Fingerprinting
 JA3 has been superseded by JA4+ as the 2025 TLS fingerprinting standard. For the full reference (format, tools, migration guide), see `wordlists.md` (JA4+ Fingerprint Reference).
 
 ### Supply Chain Reconnaissance
-Identify target's published packages and check for supply chain threats. For the complete methodology, see `phishing-advanced.md` Section 35.
+Identify target's published packages and check for supply chain threats. The canonical methodology is §35 in `references/phishing-advanced.md`; do not duplicate the workflow here.
 
 ---
 
@@ -183,7 +186,7 @@ When `http_request` is NOT available (native-only mode), `web_scrape` can substi
 
 ### 8.2 CORS Proxy Chain (Browser-Side Fallback)
 
-When the agent runs in a browser shell (or `web_scrape` only) and the target API rejects cross-origin requests, use this four-relay rotation with **timeout-aware fallback**. The chain is sourced from public CORS bridges commonly available for OSINT work; if one relay returns non-2xx or times out (default 13 s), the next one is tried automatically.
+When the agent runs in a browser shell (or `web_scrape` only) and the target API rejects cross-origin requests, prefer the agent's own HTTP capability or a **self-hosted relay**. Public CORS bridges are a last-resort, two-relay rotation with **timeout-aware fallback**, not an anonymity or authorization mechanism: use them only when the engagement authorizes sending the URL to a third party, and never put PII, credentials, tokens, non-public paths or investigation-sensitive query parameters in the request. A relay operator can observe the target URL and response; if any such data is present, use a self-hosted relay or report the gap.
 
 | Relay | URL pattern |
 |---|---|
@@ -201,7 +204,7 @@ for make in PROXY_LIST:
 return None   # caller decides fallback (DNS-over-HTTPS, archive.today, Wayback)
 ```
 
-**Quotas & etiquette:** `cors.eu.org` enforces per-IP rate limits; rotate first, burst only on-time-budgeted investigations, and never chain the same relay twice for the same target. Detect quota-exceeded markers in responses (`"API count exceeded"`, `"API Key Required"`, `"Increase Quota"`) and skip the rest of the chain for that target.
+**Quotas & etiquette:** `cors.eu.org` enforces per-IP rate limits; do not rotate relays to evade a quota. Use the lowest request volume that answers the question, and never chain the same relay twice for the same target. Detect quota-exceeded markers in responses (`"API count exceeded"`, `"API Key Required"`, `"Increase Quota"`) and skip the rest of the chain for that target.
 
 **Relay volatility:** public bridges rot quickly. On the 2026-12-02 check `corsproxy.io` answered 401 (key now required) and the CodeTabs bridge 522, so both were dropped from the chain; `allorigins.win` flapped between 522 and 200 the same day. Probe the live chain with `scripts/check_sources.sh --relays` before relying on it, and prefer the agent's own HTTP tool or a self-hosted relay when one is available.
 
@@ -213,7 +216,7 @@ Ten real-time API sources that aggregate passive-DNS, certificate-transparency, 
 
 | Source | Endpoint | Mode | Notes |
 |---|---|---|---|
-| crt.sh | `https://crt.sh/?q=%.<DOMAIN>&output=json` | JSON | CT logs; ~95% coverage; works with direct `fetch()` (no CORS issue) |
+| crt.sh | `https://crt.sh/?q=%.<DOMAIN>&output=json` | JSON | CT logs; coverage varies by domain/log inclusion and is not a completeness guarantee; works with direct `fetch()` (no CORS issue) |
 | HackerTarget | `https://api.hackertarget.com/hostsearch/?q=<DOMAIN>` | text CSV | Returns `subdomain,ip` lines; quota-string detection built in |
 | URLScan.io | `https://urlscan.io/api/v1/search/?q=page.domain:<DOMAIN>&size=100` | JSON | Use page.domain field; size 100 max per request |
 | JLDC / Anubis | `https://anubisdb.com/anubis/subdomains/<DOMAIN>` | JSON array | Cross-source passive-DNS aggregator |
@@ -233,7 +236,7 @@ Ten real-time API sources that aggregate passive-DNS, certificate-transparency, 
 | URLScan.io | `https://urlscan.io/api/v1/search/?q=page.domain:<DOMAIN>&size=100` | JSON | Same endpoint as subdomain use; reuse result |
 | HackerTarget | `https://api.hackertarget.com/pagelinks/?q=https://<DOMAIN>` | text | One URL per line; skip static assets (`.png .ico .woff …`) |
 
-**ASN/IP & network enrichment (keyless JSON, verified 2026-12-02):**
+**ASN/IP & network enrichment (keyless JSON; transport responses observed 2026-12-02, not a semantic verification of field accuracy or current availability):**
 
 | Source | Endpoint | Mode | Notes |
 |---|---|---|---|
@@ -264,9 +267,9 @@ One-shot recon measures a moment; a stable store measures change:
 - Write every run's results to a per-target store at a STABLE (non-timestamped) path: `recon/<domain>.db` (SQLite or JSONL).
 - On re-run, diff against the store and emit ONLY what is new (new subdomains, new open ports, new cert issuances, changed page bodies) — turning repeated recon into continuous attack-surface monitoring.
 - Wildcard/parking detection: hash page bodies (SHA-256) and group hosts by `body_hash` — hosts serving identical content are wildcard-DNS or parked pages, and the shared-hash group lets you discount whole clusters at once.
-- Passive/active split for authorization (§1): passive modules (CT logs, code repos, asset DBs, §8.3 registry) are invisible to the target and run on any authorized engagement; active modules (zone transfers, vhost probing, spiders, fuzzing) are detectable — authorized targets only.
+- Passive/active split for authorization (§1 in `SKILL.md`): passive modules (CT logs, code repos, asset DBs, §8.3 registry) are invisible to the target and run on any authorized engagement; active modules (zone transfers, vhost probing, spiders, fuzzing) are detectable — authorized targets only.
 - Record the exact command (`--cmd` convention) with each result set so a report can reproduce its own input.
-- Deferred-pivot pattern: when a pivot exceeds the current budget, record it as a resumable queued item in the result file (§50 in investigation-protocols.md) instead of losing it.
+- Deferred-pivot pattern: when a pivot exceeds the current budget, record it as a resumable queued item in the result file (Result Persistence Layer, §50 in `references/reporting-bugbounty.md`) instead of losing it.
 
 ### Pattern 1: JSON API via web_scrape
 
@@ -352,13 +355,13 @@ Some services expose data through predictable URL patterns:
 | Dev.to | `https://dev.to/{username}` | Posts |
 | Keybase | `https://keybase.io/{username}` | Identity proofs |
 
-Note: Instagram profiles may require login to view full content. Extract what's visible from search snippets instead.
+Note: Instagram profiles may require login to view full content. Treat visible search snippets as unverified leads under `references/investigation-protocols.md` §44; verify claims through an authorized source read before reporting them.
 
 ### Pattern Limitations
 
 | Limitation | Impact | Mitigation |
 |---|---|---|
-| JavaScript-rendered pages | web_scrape may only get initial HTML without JS execution | Use search engine cache or alternative source |
+| JavaScript-rendered pages | web_scrape may only get initial HTML without JS execution | Use an authorized browser/render or an existing archive.today/Wayback snapshot; otherwise choose an alternative source. Google/Bing caches are retired |
 | Authentication required | web_scrape cannot provide credentials | Use Google dork to find indexed public data |
 | POST requests | web_scrape typically only supports GET | Fall back to web_search for POST-based tools |
 | Pagination | Only first page of results visible | Use search operators to get deeper results |

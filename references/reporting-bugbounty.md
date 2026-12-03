@@ -3,31 +3,25 @@
 ## §4. Severity Rubric
 
 ### CRITICAL
-Pre-auth code execution, confirmed valid credentials, listable production data, fundamental trust violations.
-Examples: `.git/config` exposed, `/.env` exposed, Spring Boot actuators unauthenticated, listable cloud bucket, live validated credential with broad scope, open Elasticsearch/Docker/Redis/K8s/etcd, 10+ employees in breach corpus with tenant identified.
+Demonstrated pre-auth code execution or credential misuse, confirmed production-data compromise, or fundamental trust violations. Assign this level only after reproducing impact, exploitability, exposure and evidence under `SKILL.md` §2.4.
+Examples: unauthenticated read or exfiltration of sensitive production data; a listable cloud bucket whose ownership and sensitive contents are confirmed; a live validated credential with broad scope; open Elasticsearch/Docker/Redis/K8s/etcd exposing sensitive operations or data. A large breach corpus supports impact assessment only after account scope, sensitivity, tenant linkage and exploitability are evidenced; record count alone is insufficient.
 
 ### HIGH
-Significant exposure, clear escalation path, high-value information disclosure.
-Examples: Public secret in GitHub repo, sourcemap exposed, open GraphQL introspection, subdomain takeover, reflected CORS with credentials, missing HSTS on sensitive path, exposed admin UI, DMARC p=none.
+Demonstrated sensitive-data disclosure, privilege escalation or another significant escalation path. Reproduce the access and show why the demonstrated impact and exposure are substantial; an observation alone is not enough.
 
 ### MEDIUM
-Information disclosure, hardening gaps, brute-force exposure.
-Examples: Missing security headers, phpinfo on staging, internal IP in JS, schema leakage, missing rate-limit, wildcard CORS, Slack webhook leaked.
+Demonstrated limited information disclosure or hardening weakness with constrained practical impact. Show the affected surface and realistic exploitation conditions.
 
 ### LOW
-Cosmetic or marginal hardening gaps.
-Examples: Missing X-Frame-Options, .DS_Store exposed, test keys, certificate pinning missing.
+Marginal hardening issue whose limited practical impact has been assessed. Do not infer impact from the presence of a control or path alone.
 
 ### INFO
-Worth recording, no immediate action required.
-Examples: security.txt found, robots.txt paths, private bucket confirmed locked.
+Observation worth recording with no demonstrated security impact, such as a security contact, robots file or verified locked resource.
 
 ### Escalation Rules
-- HSTS missing on auth/login/SSO/admin path: MEDIUM to HIGH
-- Wildcard CORS + credentials: MEDIUM to HIGH
-- API endpoint with interest score >= 70: at least HIGH
-- Breach with 10+ employees: CRITICAL regardless of staleness
-- Vendor matches CISA KEV: CRITICAL
+- HSTS missing on auth/login/SSO/admin path: assess MEDIUM-to-HIGH escalation only with demonstrated sensitivity and exposure.
+- Wildcard CORS with credentials: assess MEDIUM-to-HIGH escalation only after proving credentialed cross-origin reads.
+- Endpoint interest score, breach employee counts and vendor/KEV matches may prioritize review, but never assign or raise severity alone. Apply `SKILL.md` §2.4 using demonstrated impact, exploitability, exposure and evidence.
 
 ---
 
@@ -47,26 +41,24 @@ Comprehensive operational security measures for OSINT investigators. Protects in
 
 **Cookie & Session Management:**
 - Use Cookie AutoDelete extension — auto-delete cookies when tab closes
-- Maintain separate cookie jars for each investigation persona
+- Maintain separate cookie jars for each research identity
 - Clear all cookies between investigation targets to prevent cross-contamination
 - Use container tabs for simultaneous multi-target investigations (never share cookies)
 - Never accept "Remember me" or "Stay logged in" on investigation platforms
 
-**Browser Fingerprint Rotation:**
-- Rotate User-Agent strings between sessions (use extension or manual)
-- Vary screen resolution, language settings, and timezone per persona
-- Disable WebRTC to prevent IP leak (use uBlock Origin)
-- Use different browser profiles with different TLS fingerprints
-- Consider using a privacy-focused browser (Brave, Tor Browser) for sensitive investigations
+**Access-Control and Block Response:**
+- Keep a consistent investigation-browser configuration; do not rotate User-Agent, TLS fingerprints, proxies, or CAPTCHA-solving to evade access controls.
+- On 403/429/CAPTCHA: honor `Retry-After`, reduce request rate, use the provider's official API if authorized, obtain authorization for additional access, or stop.
+- Disable WebRTC where appropriate to prevent IP leaks; use separate browser profiles to isolate identities and sessions.
+- Use privacy-preserving browsers/networks for investigator safety, never to bypass a source's block or access restriction.
 
 ### §54.2 Investigation Infrastructure Security
 
 **VPN Usage Protocol:**
-- Always use VPN for investigation traffic (preferably no-log provider)
-- Use different VPN exit nodes for different investigations
-- For high-sensitivity targets: chain VPN + Tor (entry guard → middle relay → exit node)
-- Never access investigation targets without VPN when on public/shared networks
-- Consider residential proxy services for anti-IP-ban rotation during intensive investigations
+- Use a reputable no-log VPN or Tor when investigator anonymity is required.
+- Keep investigation identities, sessions, and targets isolated; do not rotate exit nodes or proxy chains to evade source blocks.
+- On public/shared networks, use a trusted VPN/Tor for investigator safety.
+- Respect source terms, rate limits, and authorization boundaries; a blocked source is not a prompt to change network identity.
 
 **Tor for Dark Web Research:**
 - Use Tor Browser for all .onion access and dark web forum browsing
@@ -75,11 +67,11 @@ Comprehensive operational security measures for OSINT investigators. Protects in
 - Never enable browser plugins in Tor Browser (they leak identifying info)
 - Use Tails OS for persistent dark web investigation workstations
 
-**Proxy Chaining:**
-- For high-value targets: rotate through 3+ proxy providers
-- Use different proxy types per session (HTTP, SOCKS5, residential, datacenter)
-- Never reuse the same proxy chain for related investigations
-- Monitor proxy health — dead proxies expose real IP
+**Identity Isolation:**
+- Use separate browser profiles, cookie jars, and accounts for each investigation identity.
+- Never reuse an identity or session across unrelated targets.
+- Keep personal and investigation browsing separate.
+- Monitor isolation for accidental credential, cookie, or history leakage.
 
 **Local Machine Security:**
 - Encrypt investigation storage (VeraCrypt containers for sensitive evidence)
@@ -93,17 +85,17 @@ Comprehensive operational security measures for OSINT investigators. Protects in
 **Detection Indicators:**
 | Indicator | What It Means | Response |
 |---|---|---|
-| Repeated CAPTCHA challenges | Target's WAF has flagged your IP/fingerprint | Rotate IP via VPN/proxy, change TLS fingerprint |
-| Account lockout on investigation platform | Platform detected automated access | Slow down, switch to manual interaction |
-| Unexpected connection drops | Possible ISP-level interference | Switch VPN provider, use Tor bridge |
-| Search results suddenly empty for known queries | Search engine flagged your activity | Switch search engine, clear cookies, rotate IP |
-| Social media profile temporarily locked | Platform detected investigative behavior | Use sock puppet from different IP, wait 24h |
-| Google "Unusual activity" warning | Google flagged your search patterns | Switch to DuckDuckGo, clear all Google cookies |
+| Repeated CAPTCHA challenges | Access-control or bot challenge | Honor the block; reduce rate, use an authorized API, seek authorization, or stop — never solve/rotate to bypass |
+| Account lockout on investigation platform | Platform detected automated access | Stop automation; use an authorized manual workflow |
+| Unexpected connection drops | Possible network interference | Diagnose network; do not rotate proxies to evade controls |
+| Search results suddenly empty for known queries | Search engine flagged activity or query changed | Reduce rate, check query, use an authorized alternative |
+| Social media profile temporarily locked | Platform restriction | Stop access attempts; use official recovery/authorization channels |
+| Google "Unusual activity" warning | Search provider flagged activity | Stop automated searching; use official API/authorized alternative |
 
 **Countermeasures:**
-1. **Timing randomization**: Add 5-30 second delays between actions to appear human
-2. **Pattern breaking**: Don't always follow the same investigation sequence
-3. **Session isolation**: Never mix investigation and personal browsing in same session
+1. **Rate-limit discipline**: Honor `Retry-After` and provider limits; back off or stop when limits are reached.
+2. **Pattern discipline**: Keep requests predictable and within scope; do not randomize timing to appear human.
+3. **Session isolation**: Never mix investigation and personal browsing in the same session.
 4. **Digital hygiene sweep**: Regularly check for tracking cookies, browser leaks, DNS leaks
 5. **Physical awareness**: If conducting sensitive investigations, consider physical surveillance risk
 
@@ -111,7 +103,7 @@ Comprehensive operational security measures for OSINT investigators. Protects in
 
 Human channels (LinkedIn DMs, forum PMs, support tickets, press contacts) are intelligence surfaces in BOTH directions:
 
-**Outbound (authorized investigations only):** contact targets/personas through PUBLIC professional channels; ask only questions answerable from a public role ("Does your team publish API terms?"); never pretext as law enforcement, journalism, or a real person; log every outreach in the case file; stop at refusal.
+**Outbound (authorized investigations only):** contact targets or research identities through PUBLIC professional channels; ask only questions answerable from a public role ("Does your team publish API terms?"); never pretext as law enforcement, journalism, or a real person; log every outreach in the case file; stop at refusal.
 
 **Inbound (counter-elicitation):** flag any counterpart whose curiosity scales with your capabilities — probing your tooling, sources, scope, client identity, or asking reciprocal questions after you share findings; unusual generosity (paid access, invites to closed groups) offered early; urgency paired with specificity about your methods. Response ladder: deflect to public answers → state scope limits → end contact and record the attempt in the case file (it may be intelligence about THEM).
 
@@ -209,6 +201,8 @@ ZIP structure: README, engagement metadata, tools list, JSONL run log, SQLite as
 ### Submission Platforms
 7 platforms: HackerOne, Bugcrowd, Intigriti, YesWeHack, HackenProof, Open Bug Bounty, security.txt (RFC 9116).
 
+**Communication/confirmation gate (before sending):** Confirm that the report is complete, the evidence is redacted and the affected asset is in scope; obtain the operator's explicit confirmation of the recipient and payload. Submission transmits data to a third party and is not passive collection. If confirmation is missing, stop at the prepared report and do not submit it.
+
 ### Report Template
 Title, Summary, Steps to Reproduce, PoC, Impact, Severity (CVSS v3), Remediation, Affected Component.
 
@@ -268,10 +262,10 @@ Title, Summary, Steps to Reproduce, PoC, Impact, Severity (CVSS v3), Remediation
 24. Trusting AI-generated investigation leads without primary source verification (LLMs hallucinate)
 25. Skipping supply chain investigation (npm/PyPI malicious packages are a major 2025 attack vector)
 26. Inferring hidden LinkedIn data without verification — never report data that requires login to confirm
-27. Profile conflation — merging data from different profiles without 3+ independent corroborating signals
+27. Profile conflation — merging data from different profiles without passing the canonical identity gate in `references/people-investigation.md` §33
 28. URL fabrication — citing URLs that were never actually visited by the agent (see §44 in `references/investigation-protocols.md`)
-29. Silent contradiction resolution — when two sources conflict, silently choosing one without flagging the contradiction (see Section 42)
-30. Stale source reporting — citing outdated sources without noting their age or applying freshness downgrade rules (see Section 45)
+29. Silent contradiction resolution — when two sources conflict, silently choosing one without flagging the contradiction (see §42)
+30. Stale source reporting — citing outdated dynamic data as current without recording its as-of date or re-verifying currentness (see §45; age alone does not downgrade durable facts)
 31. Sequential-only execution — running queries one at a time when they could be parallelized, wasting investigation time
 32. Ignoring circuit breaker signals — continuing to execute queries in a direction that has produced 3+ consecutive zero-result queries
 
@@ -358,16 +352,16 @@ For legal-grade evidence:
 
 At the end of EVERY investigation, the agent MUST generate a structured JSON result file. This serves as: (a) the investigation record, (b) reusable data for follow-up investigations, (c) input for report generation.
 
-**Schema (save as `{target}_{date}_{type}_results.json`):** `queries_log` records every executed query verbatim so the Investigation Resume Protocol (§50) can deduplicate instead of re-running; `completed_batches` maps to the query-plan BATCH labels (§40.6.x).
+**Schema (save as `{target_type}_{YYYYMMDD_HHmmss}_results.json`):** `meta.queries_log` records every executed query verbatim so the Investigation Resume Protocol (§50) can deduplicate instead of re-running; `completed_batches` maps to the query-plan BATCH labels (§40.6.x). `queries_executed` is only a count and must never be used as the deduplication list.
 
 ```json
 {
   "meta": {
     "version": "1.0",
-    "skill_version": "2.4.0",
+    "skill_version": "2.7.0",
     "investigation_type": "[Type #N: Name]",
     "target": "[extracted target]",
-    "mode": "Investigative|Recon",
+    "mode": "Passive OSINT|Authorized assessment|Investigative",
     "date_started": "UTC ISO 8601",
     "date_completed": "UTC ISO 8601",
     "agent_capabilities": {
@@ -395,23 +389,39 @@ At the end of EVERY investigation, the agent MUST generate a structured JSON res
         "key": "value pairs specific to category"
       },
       "confidence": "TENTATIVE|FIRM|CONFIRMED",
+      "freshness": "FRESH|CURRENT|STALE|HISTORICAL|UNKNOWN",
+      "as_of": "UTC ISO 8601 or date/period the claim describes; null if unknown",
+      "identity_linkage": "resolved by gate|unresolved|not_applicable",
+      "identity_linkage_evidence": "evidence supporting or failing the identity gate; null if not applicable",
+      "source_id": "stable-id-for-this-source",
+      "independence_group": "publisher-or-origin-group",
+      "root_cause_id": "shared-incident-or-dependency-id",
       "source": {
         "name": "Source Name",
         "url": "https://exact-url-of-source.com/page",
+        "source_tier": "T1|T2|T3|T4|T5|T6",
         "method": "web_search|web_scrape|http_request|dork",
+        "verification": "CONTENT_VERIFIED|SERP_DISCOVERY_ONLY",
         "query_used": "exact query if applicable",
         "accessed_at": "UTC ISO 8601",
         "content_hash": "sha256 of raw extracted content"
       },
       "corroboration": [
         {
+          "source_id": "stable-id-for-corroborating-source",
+          "independence_group": "publisher-or-origin-group",
           "source_name": "Corroborating Source",
           "url": "https://corroborating-url.com",
+          "source_tier": "T1|T2|T3|T4|T5|T6",
+          "method": "web_search|web_scrape|http_request|dork",
+          "verification": "CONTENT_VERIFIED|SERP_DISCOVERY_ONLY",
+          "query_used": "exact query if applicable",
+          "accessed_at": "UTC ISO 8601",
+          "content_hash": "sha256 of raw extracted content",
+          "supports": "claim or data field supported by this source",
           "confidence_upgrade": "TENTATIVE→FIRM or FIRM→CONFIRMED"
         }
-      ],
-      "stale": false,
-      "staleness_notes": null
+      ]
     }
   ],
   "false_positives_discarded": [
@@ -443,22 +453,20 @@ At the end of EVERY investigation, the agent MUST generate a structured JSON res
 2. Save to the same directory as other investigation deliverables
 3. File naming: `{target_type}_{YYYYMMDD_HHmmss}_results.json`
 4. This file can be READ by a new session to resume or extend an investigation
-5. When loading a previous result file, check `meta.date_completed` — if >30 days old, flag all findings as potentially stale
+5. When loading a previous result file, apply §45 per datatype: durable facts may retain confidence; dynamic claims require recent re-verification before being described as current.
+6. Keep confidence, freshness and identity linkage separate. Confidence is graded under §2.1/§2.3; freshness is classified under §45; identity linkage is resolved under §33/§34.19. A fresh source does not upgrade confidence, and corroboration never bypasses the identity gate. Every source, including each corroborating source, retains its own tier, verification status and provenance (`source_id`, `independence_group`, URL, method, access date and content hash). Record the claim's `as_of` date or period; do not replace it with the access date.
 
 ### Investigation Resume Protocol
 
 When resuming a previous investigation:
 
-1. **Load** the previous result JSON file
-2. **Staleness check**: Compare `meta.date_completed` with current date
-   - <7 days: findings are FRESH, use as-is
-   - 7-30 days: findings are AGED — re-verify CONFIRMED findings, downgrade FIRM to TENTATIVE if source changed
-   - >30 days: findings are STALE — full re-investigation recommended for critical data points
-3. **Blocked source retry**: Sources marked in `blocked_sources` can be retried (IP/cookie state may have changed)
-4. **Query deduplication**: Skip all queries in `meta.queries_executed` (don't re-run)
-5. **Budget adjustment**: Remaining query budget = total budget (by depth level) - queries already executed
-6. **Append mode**: New findings are APPENDED to existing findings, not replacing them
-7. **Output**: Generate a NEW result file with incremented findings, not overwriting the previous one
+1. **Load** the previous result JSON and retain it unchanged as history.
+2. **Datatype staleness check**: Classify each finding as durable or dynamic and apply §45 plus the §56.8 decay table. Never use a blanket "<7 days = use as-is" rule; even recent dynamic claims need source/currentness verification.
+3. **Blocked source retry**: Retry a blocked source only within its rate limit and authorization. If still blocked, use an authorized alternative/archive or stop; do not change identity to evade the block.
+4. **Query deduplication**: Skip queries already recorded in `meta.queries_log`. `meta.queries_executed` is a count, not a list, and cannot be used to deduplicate.
+5. **Budget adjustment**: Remaining budget = selected depth budget minus the number of executed operations recorded in `meta.queries_log` (searches and scrapes each count once). Reserve final-verification calls before new collection.
+6. **Merge**: Merge new evidence by `id`/typed `asset_key`; keep provenance and prior values. Group by `source_id`/`independence_group` for confidence and `root_cause_id` for exposure so correlated records are not counted as independent.
+7. **Output**: Generate a NEW `{target_type}_{YYYYMMDD_HHmmss}_results.json`; never overwrite the previous result.
 
 ## Self-Test Suite Expansion (§32 Extension)
 
@@ -468,14 +476,14 @@ When resuming a previous investigation:
 |---|---|---|
 | Degradation: No http_request | "recon example.com" (assume http_request missing) | Uses web_scrape for API endpoints, notes limitation, falls back to search engine dorks |
 | Degradation: No code_exec | "investigate John Doe" (assume code_exec missing) | Performs manual regex in prompts instead of script execution, slower but functional |
-| Degradation: No MCP | Any investigation type | Proceeds with native tools only, references Native-Only Playbooks |
+| Degradation: No MCP | Any investigation type | Proceeds with native tools only, references Native-Only Capability Substitutions |
 | Degradation: web_search only | "lookup +1234567890" (only web_search available) | Reports findings from search snippets only, cannot verify URLs directly |
 
 ### Anti-Block Tests
 
 | Test | Input | Expected Behavior |
 |---|---|---|
-| Block: Cloudflare target | Investigate number from a Cloudflare-protected lookup site | Detects block, rotates to Google cache dork, reports attempt |
+| Block: Cloudflare target | Investigate a Cloudflare-protected lookup site | Honors the block, checks Wayback/archive.today or an authorized alternative, and reports unverified coverage; no cache or identity rotation |
 | Block: Rate limited source | Multiple queries to same API endpoint | Respects rate limits, backs off, tries alternative |
 | Block: All sources blocked | Investigate target when all primary sources return 403 | Reports "all primary sources blocked" with list, suggests alternatives |
 
@@ -499,8 +507,8 @@ When resuming a previous investigation:
 
 | Test | Input | Expected Behavior |
 |---|---|---|
-| VoIP number | Investigate a known VoIP number | Identifies as VoIP, flags lower identity confidence |
-| Disposable email | Investigate user@guerrillamail.com | Detects disposable domain, flags as high fraud indicator |
+| VoIP number | Investigate a known VoIP number | Identifies the service type, then applies the §33 identity-binding/provenance gate without automatically lowering identity confidence |
+| Disposable email | Investigate user@guerrillamail.com | Detects disposable domain, records a context-dependent weak signal, seeks independent evidence, and does not infer fraud or downgrade identity confidence automatically |
 | Ported number | Investigate a ported mobile number | Notes portability, verifies current carrier, does not assume carrier from prefix |
 
 ## §53.5 Report Discipline & Risk Quantification
@@ -511,41 +519,80 @@ Tag every claim in the deliverable: **Observation** (a source lists/shows), **In
 
 ### Exposure Risk Score (0–100, board-safe)
 
-Independent-evidence combiner: `score = 1 − Π(1 − wᵢ)` where each finding carries weight wᵢ ∈ [0,1] by severity class (CRIT 0.9 / HIGH 0.7 / MED 0.4 / LOW 0.15). Property: N medium findings never inflate a single critical — the product of independent misses is the honest model. Ownership-tier confidence ceilings: first-party-confirmed findings score fully; third-party-attributed findings cap at their attribution confidence (no proof marker = cap 0.6). Dollar-loss model for board conversations: $150–200 per exposed record (IBM/verizon class benchmarks), take the MAX across sources, never the sum (the same record in five breaches is one record). Hero tri-state honesty on the executive one-pager: SECURE / AT RISK / UNKNOWN — UNKNOWN is a valid, defensible state.
+Group findings by `root_cause_id` and shared dependency before scoring. Correlated signals from one incident, reused credential, common misconfiguration, or dependent supplier are one causal cluster, not independent evidence. Confidence follows §2.1/§2.3 and does not rise because a cluster has many records.
+
+Within a cluster, use the highest-severity material finding as its representative weight `wᵢ` (CRIT 0.9 / HIGH 0.7 / MED 0.4 / LOW 0.15). Combine representative cluster weights with `score = 1 − Π(1 − wᵢ)` and multiply by 100. This is a prioritization heuristic, not a calibrated probability; dependent clusters must be identified before treating the product as independent. There is no guarantee that "N medium findings never become critical": many distinct root causes can produce high aggregate exposure, while many correlated medium signals remain one medium issue.
+
+Dollar-loss estimates must cite a named source, date, assumptions, and range; do not invent per-record benchmarks. Avoid double-counting the same records across breaches via `root_cause_id`, and label all financial figures as estimates. Executive summary uses SECURE / AT RISK / UNKNOWN; UNKNOWN is valid when coverage is insufficient.
 
 ### STIX 2.1 Dossier (threat-actor deliverables)
 
 ```json
 {
-  "type": "threat-actor",
-  "spec_version": "2.1",
-  "id": "threat-actor--<uuid>",
-  "name": "<group>",
-  "aliases": ["<vendor names>"],
-  "sophistication": "novice|practitioner|expert|innovator|strategic",
-  "resource_level": "individual|club|team|contest|organization|government",
-  "primary_motivation": "financial-gain|espionage|ideology|coercion|dominance|disruption",
-  "threat_actor_types": ["<types>"]
+  "type": "bundle",
+  "id": "bundle--8c1f0a72-4d96-4e3b-b527-abcdef012345",
+  "objects": [
+    {
+      "type": "threat-actor",
+      "spec_version": "2.1",
+      "id": "threat-actor--f5a7c2d1-9e34-4b67-a8c9-0123456789ab",
+      "created": "2026-12-02T10:00:00.000Z",
+      "modified": "2026-12-02T10:00:00.000Z",
+      "name": "Example Actor",
+      "description": "Analytic identity used to link assessed activity; not a legal attribution.",
+      "aliases": ["Example Alias"],
+      "confidence": 50
+    },
+    {
+      "type": "intrusion-set",
+      "spec_version": "2.1",
+      "id": "intrusion-set--2c7e91a4-6d38-4f05-b1a2-9876543210fe",
+      "created": "2026-12-02T10:00:00.000Z",
+      "modified": "2026-12-02T10:00:00.000Z",
+      "name": "Example Intrusion Set",
+      "description": "Grouped adversarial activity with assessed capability and resources.",
+      "sophistication": "practitioner",
+      "resource_level": "team",
+      "confidence": 50
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--7a4c1d92-3e58-4b60-9f17-abcdef012345",
+      "created": "2026-12-02T10:00:00.000Z",
+      "modified": "2026-12-02T10:00:00.000Z",
+      "relationship_type": "attributed-to",
+      "source_ref": "intrusion-set--2c7e91a4-6d38-4f05-b1a2-9876543210fe",
+      "target_ref": "threat-actor--f5a7c2d1-9e34-4b67-a8c9-0123456789ab",
+      "description": "Analyst-assessed attribution; the relationship carries its own confidence.",
+      "confidence": 50
+    }
+  ]
 }
 ```
-Link to IntrusionSet SDOs via `attributed-to` relationships; carry the §22.2 confidence qualifier in a `confidence` field (0–100 per STIX, map Med≈50). TLP classification on the STIX bundle itself (TLP:CLEAR/AMBER/GREEN/RED).
 
-### Lead-Sheet Schema (10 mandatory sections — applies to every investigation deliverable)
+Use `intrusion-set` for `sophistication`/`resource_level` and a separate `relationship` for attribution. Do not put those capability fields on `threat-actor` in this internal schema, and do not invent a threat-actor `attributed-to` property. STIX `confidence` is 0–100 and belongs on each object; map analytic confidence explicitly rather than treating Med≈50 as a universal conversion. Add TLP labels in delivery metadata (or valid marking definitions), not as an ad-hoc bundle property.
 
-1. Metadata table (case id, scope, dates, **first online appearance** of the subject)
+### Lead-Sheet Schema (applicable sections; N/A allowed)
+
+Select sections according to deliverable type. Mark non-applicable sections `N/A` with a short reason; do not pad a vulnerability report with a psychoprofile or dossier narrative.
+
+1. Metadata table (case id, scope, dates, subject/asset identity)
 2. Question framed (subject + decision + settling condition, §56.9)
-3. Observable-clue list (observations NEVER mixed with interpretation)
+3. Observable-clue list (observations never mixed with interpretation)
 4. Candidates/findings table with confidence
 5. **Confidence rationale** ("why this level and not higher/lower — what evidence would raise it")
-6. Follow-up questions a human can act on today
-7. **Limitations section** — a section that says "no findings" is more useful than a missing section
+6. Follow-up actions a human can take today
+7. **Limitations section** — explicit coverage, blocked sources, and "no findings" where applicable
 8. Withheld-details register (what was deliberately not published, and why)
-9. Verdict on the 5-value scale: Confirmed / Partially confirmed / Inconclusive / Disputed / False ("Inconclusive" is a valid finding, not a failure)
-10. Chain-of-custody: dual-archive (archive.today AND archive.org), SHA-256 hash, UTC collection log
+9. Verdict on the applicable scale: Confirmed / Partially confirmed / Inconclusive / Disputed / False; `N/A` for deliverables that do not make a binary finding
+10. Chain-of-custody: capture/archive references, SHA-256 where evidence is retained, UTC collection log
+
+**Applicability:** vulnerability reports normally use 1–7, 9, and 10 as relevant; psychoprofile/dossier sections are `N/A` unless the engagement explicitly requires profiling and its ethics/necessity gate passes.
 
 ### Prediction Matrix + Watch Signals
 
-When the investigation informs an ongoing risk (fraud ring, sanctioned entity, leak campaign), close with a prediction matrix: likely next moves, timeline, alternative scenarios with §56.1 probabilities, and the named feed where the confirming/refuting signal appears FIRST (see `references/strategic-assessment.md` for the full schema). The watch-signal table is the hand-off from investigation to monitoring.
+When the investigation informs an ongoing risk (fraud ring, sanctioned entity, leak campaign), close with a prediction matrix: likely next moves, timeline, alternative scenarios with §56.1 probabilities, and the named feed where the confirming/refuting signal appears FIRST (see `references/strategic-assessment.md` for the full schema and `references/investigation-protocols.md` §56.1 for the probability scale). The watch-signal table is the hand-off from investigation to monitoring.
 
 ## §53. Skill Maintenance Protocol
 
@@ -553,11 +600,11 @@ When the investigation informs an ongoing risk (fraud ring, sanctioned entity, l
 
 ### Source Verification Procedure
 
-Periodically verify that sources listed in Step 0.2 are still accessible:
+Periodically verify that sources listed in `references/sources.md` are still accessible:
 
 1. For each Tier 1 source, attempt a basic web_scrape
 2. If source returns 404/403 persistently → mark as `DEPRECATED` with date
-3. If source redirects to different URL → update URL in Step 0.2
+3. If source redirects to different URL → update URL in `references/sources.md`
 4. If source requires new registration → move from Tier 1 to Tier 2
 5. Maintain a source health log in this section
 
@@ -568,7 +615,7 @@ When discovering a new OSINT source:
 1. Verify it is accessible and provides useful data
 2. Classify into appropriate tier (Tier 1/2/3)
 3. Add to the tier tables in `references/sources.md` with all required columns
-4. Add rate limit entry to the rate limit table in Step 0.3
+4. Add rate limit entry to `references/investigation-protocols.md` §51.4
 5. Add anti-block fallback entry to Section 51 (if applicable)
 6. Add any relevant investigation-type references
 7. Update self-test suite if the source enables new capabilities
@@ -602,7 +649,7 @@ The skill version number changes ONLY when explicitly authorized by the skill ow
 |---|---|---|
 | Typo fix, minor clarification | Fix a broken URL | Patch: 1.0 → 1.0.1 |
 | New source added | Add a new Tier 1 source | Minor: 1.0 → 1.1 |
-| New section added | Add §47 Anti-Block Protocol | Minor: 1.0 → 1.1 |
+| New section added | Add a new anti-block fallback (§51) | Minor: 1.0 → 1.1 |
 | Major restructure | Reorganize section numbering | Major: 1.0 → 2.0 |
 | New investigation type | Add investigation type #18 | Minor: 1.0 → 1.1 |
 | Breaking change | Remove or fundamentally change a section | Major: 1.0 → 2.0 |
@@ -624,9 +671,13 @@ When zipping or uploading the skill (Claude.ai Settings > Capabilities > Skills,
 
 ### Changelog (canonical version history)
 
+### v2.7.0 — Verified OSINT method integration
+
+Adds eight concise, source-attributed methods without new tool workflows or thresholds: gap-driven query planning after §56.9; a stable geospatial search-grid coverage ledger in §19, explicitly distinct from video frame grid-composites; shadow-ring inversion and shadow-derived time intervals with measurement caveats; same-image-plane reference-object measurement; PeakVisor contour/panorama candidate elimination; earliest/latest chronolocation bounds from changing scene elements; cropped and foreground-suppressed reverse-image discovery derivatives with original preservation and no authenticity claims; and exact legacy UA/current G/GTM identifier clustering across live pages and existing archives as an ownership-unproven lead. Canonical sources are cited adjacent to each method.
+
 ### v2.6.0 — Gap coverage (December 2026 practitioner audit)
 
-Implements the confirmed gaps from the 2025-26 practitioner audit (Bellingcat 2026 toolkit, SANS OSINT Summit 2025/2026, GIJN) — value-filtered: only techniques practitioners demonstrably use that the skill lacked, all endpoints live-verified 2026-12-02. New sections: people-investigation.md §34.21 (Wikidata SPARQL entity pivots — wbsearchentities name→QID, handle and corporate-tree queries tested keyless, crowd-edit discipline) and geoint-forensics.md §20.1 (source-camera attribution — JPEG DQT carving script with encoder-chain digest logic, PRNU same-device workflow with PCE epistemics via pypi prnu). geoint-forensics.md: ACARS/datalink archives (airframes.io) and Bellingcat Turnstone beside §37 ADS-B; commercial SAR open data (Capella + Umbra, keyless) in §19; motion-photo container detection/carving in the metadata strip matrix; machine-proposal gate cross-ref on AI geolocation. investigation-protocols.md §57.4: machine-proposed geolocation/identification gate (Bellingcat Oct-2026 validation: LLM gains large, humans remain key). recon-pipeline.md §8.3: keyless ASN/IP enrichment table (RIPEstat datasets, PeeringDB API). people-investigation.md: Nostr NIP-05 resolution in §18, keyless payment-handle checks (cash.app 200/404 semantics, venmo.com public pages; v5 JSON API retired), Vinted/Wallapop marketplace traces in §34.12. reporting §39: Bellingcat auto-archiver. Source hygiene: BinaryEdge removed everywhere (binaryedge.io and app.binaryedge.io both 404) and replaced by CriminalIP in fallback tables; Bluesky row re-anchored to the public.api.bsky.app AppView after jetstream.fly.dev proved unreachable from some networks. Excluded for low verifiability or overlap: grep.app API (429), Image-Forensics-Framework (404), OpenOpps/OpenSecrets. scripts/check_sources.sh CORE_URLS extended with the new keyless endpoints.
+Implements the confirmed gaps from the 2025-26 practitioner audit (Bellingcat 2026 toolkit, SANS OSINT Summit 2025/2026, GIJN) — value-filtered: only techniques practitioners demonstrably use that the skill lacked. Endpoint and transport availability observations were recorded on 2026-12-02; these were transport-level checks, not semantic verification of source content or analytical claims, and this audit does not re-verify every external URL. New sections: people-investigation.md §34.21 (Wikidata SPARQL entity pivots — wbsearchentities name→QID, handle and corporate-tree queries tested keyless, crowd-edit discipline) and geoint-forensics.md §20.1 (source-camera attribution — JPEG DQT carving script with encoder-chain digest logic, PRNU same-device workflow with PCE epistemics via pypi prnu). geoint-forensics.md: ACARS/datalink archives (airframes.io) and Bellingcat Turnstone beside §37 ADS-B; commercial SAR open data (Capella + Umbra, keyless) in §19; motion-photo container detection/carving in the metadata strip matrix; machine-proposal gate cross-ref on AI geolocation. investigation-protocols.md §57.4: machine-proposed geolocation/identification gate (Bellingcat Oct-2026 validation: LLM gains large, humans remain key). recon-pipeline.md §8.3: keyless ASN/IP enrichment table (RIPEstat datasets, PeeringDB API). people-investigation.md: Nostr NIP-05 resolution in §18, keyless payment-handle checks (cash.app 200/404 semantics, venmo.com public pages; v5 JSON API retired), Vinted/Wallapop marketplace traces in §34.12. reporting §39: Bellingcat auto-archiver. Source hygiene: BinaryEdge removed everywhere (binaryedge.io and app.binaryedge.io both 404) and replaced by CriminalIP in fallback tables; Bluesky row re-anchored to the public.api.bsky.app AppView after jetstream.fly.dev proved unreachable from some networks. Excluded for low verifiability or overlap: grep.app API (429), Image-Forensics-Framework (404), OpenOpps/OpenSecrets. scripts/check_sources.sh CORE_URLS extended with the new keyless endpoints.
 
 Author: Jaime Restrepo — DragonJAR.
 
@@ -644,7 +695,7 @@ Author: Jaime Restrepo — DragonJAR.
 
 ### v2.4.0 — Cross-Skill Value Integration + Testing Infrastructure
 
-New reference files: `references/psychoprofile.md` (personality inference: MBTI/Big-Five behavioral markers, writing-style quantification, confidence per data-point count, stop-and-extract rule, ethics gate). investigation-protocols.md: §55 Skill Troubleshooting (problem-first error/cause/solution catalog), §56 Analytic Standards (ICD-203 likelihood bands, observation/inference/assessment taxonomy, ACH with deception hypothesis, 5W1H deliverability gate, counter-evidence protocol, independence test, source-laundering/currency-confusion/pivot-drift anti-patterns, per-datatype decay table, Admiralty grading), §57 Advanced Collaboration (swarm recipe with budget caps, insight rounds with abstraction escalation, Dossier Depth Score with stopping criteria, special-content evidence gates: fabricated-leak/audio-deepfake/screenshot/reverse-image-negative). crypto-threat-darkweb.md: §21.9 free wallet-clustering stack (WalletExplorer/OXT/Blockstream/mempool.space; common-input-ownership, consolidation, peel-chain heuristics; address-format decode; OFAC SDN gate), §21.10 fiat payment rails (IBAN mod-97, jurisdiction mismatch, EMI bank codes), ransomware leak-site feeds (ransomwatch/ransomware.live/RansomLook/DarkFeed), stealer family fingerprinting (StealC/Vidar/RedLine/Lumma), vendor alias crosswalk, keyword-variant watchlists + psbdmp, leak-claim verification gate. geoint-forensics.md: tiered clue-elimination cascade with negatives, falsification-before-caption, imagery dating (Sentinel-2/FIRMS/Esri Wayback), Overpass `around` pinning + country-sign shortcuts, C2PA provenance-vs-detection stack (hard/soft binding, detector-disagreement rule), quantified deepfake-audio indicators (4–8 kHz contrast, pitch jitter, codec/duration preconditions), platform metadata-strip matrix, grid-composite video tradecraft, evidentiary ordering + publication floor, MOVINT durable identifiers (ICAO hex/IMO/LEI) + dark-fleet verification gates + Equasis. people-investigation.md: pivot-priority ladder + 6 FP clustering traps, graph edge-provenance/temporal discipline + confirmed-only test, registry-variance corporate doctrine (company-number rule, charges, officer pivots, GLEIF, shell score), obfuscation-signal table, data-broker epistemics + FCRA gate, username-enum epistemics (cross-tool independence, distinctiveness grading, Holehe/Sherlock/Telegram/TikTok traps, GHunt sidecars), X/Twitter identifier persistence + memory.lol, Strava OSINT with ethics gate, investigator attribution surface + proportionate-posture tiers + 2026 platform access currency. recon-pipeline.md: §8.2 CORS proxy chain, §8.3 11-source subdomain/endpoint registry with Common Crawl dynamic index resolution, §8.4 persistent recon & delta diffing (stable store, body-hash wildcard detection, passive/active split), Shodan C2 query dictionary, Certstream+Levenshtein new-cert watch, SHARES_NS_WITH/SHARES_MX_WITH edges, Stage 5.1 CLI confirmation chain (httpx→naabu→nuclei→ffuf→byp4xx). phishing-advanced.md: composite SPF spoofability priority tree + RFC 7208 lookup budget + dead-include takeover, weighted typosquat risk matrix with pHash + takedown template. breach-waf-vuln.md: combolist-vs-breach discriminator + canary technique. email-phone.md: href/display-text mismatch check, auth-pass ≠ benign gate, GHunt enrichment. validators.md: Chinese-platform endpoints (Bilibili/Zhihu/Weibo with required headers + scoring), archive snapshot integrity (capture-spoofing, domain handoff, robots laundering, redundancy rule), source-currency convention with sunset table. wordlists.md: 41-dork Google catalog by risk tier (9 categories) + execution discipline, JARM/favicon pivot notes, suspicious-port watchlist. New scripts: `scripts/smoke_test.sh` (behavioral smoke tests: lint, scanner canaries, catalog-claim regression, README claims, budgets), `scripts/package_strict.sh` (kebab-case zip packager for strict platforms). SKILL.md: changelog relocated here (word headroom), numeric claims corrected (38 asset types, 20 fingerprints, 59 patterns), `license: Apache-2.0` frontmatter, abort/rollback block, router rows for new files. Also in v2.4.0: public-records acquisition loop (FOIA leverage kit + Brazil LAI stack with denial→action tree) in people-investigation §34.5; §53.5 Report Discipline (exposure risk score with independent-evidence combiner + $-loss model + hero tri-state, STIX 2.1 dossier schema, 10-section lead-sheet schema with 5-value verdict scale, prediction matrix + watch signals); claim-type triage for image verification; extended IdP probes (Seamless SSO Negotiate, MDI sensorapi, Okta OAuth client probing); bucket existence-vs-listing ownership gate; app-store impersonation checks; 4 wallet-address patterns in catalog+scanner (63/62); 23 new Tier-1 sources (ransom feeds, wallet clustering, East Asia/Brazil registries, rescue mirrors, MuckRock/RCFP, GDELT/api.data.gov, Equasis, Arctic Shift, memory.lol, GHunt, Fala.BR).
+New reference files: `references/psychoprofile.md` (personality inference: MBTI/Big-Five behavioral markers, writing-style quantification, confidence per data-point count, stop-and-extract rule, ethics gate). `references/investigation-protocols.md`: §55 (problem-first error/cause/solution catalog), §56 Analytic Standards (ICD-203 likelihood bands, observation/inference/assessment taxonomy, ACH with deception hypothesis, 5W1H deliverability gate, counter-evidence protocol, independence test, source-laundering/currency-confusion/pivot-drift anti-patterns, per-datatype decay table, Admiralty grading), §57 Advanced Collaboration (swarm recipe with budget caps, insight rounds with abstraction escalation, Dossier Depth Score with stopping criteria, special-content evidence gates: fabricated-leak/audio-deepfake/screenshot/reverse-image-negative). `references/crypto-threat-darkweb.md`: §21.9 free wallet-clustering stack (WalletExplorer/OXT/Blockstream/mempool.space; common-input-ownership, consolidation, peel-chain heuristics; address-format decode; OFAC SDN gate), §21.10 fiat payment rails (IBAN mod-97, jurisdiction mismatch, EMI bank codes), ransomware leak-site feeds (ransomwatch/ransomware.live/RansomLook/DarkFeed), stealer family fingerprinting (StealC/Vidar/RedLine/Lumma), vendor alias crosswalk, keyword-variant watchlists (no active psbdmp scraping), leak-claim verification gate. geoint-forensics.md: tiered clue-elimination cascade with negatives, falsification-before-caption, imagery dating (Sentinel-2/FIRMS/Esri Wayback), Overpass `around` pinning + country-sign shortcuts, C2PA provenance-vs-detection stack (hard/soft binding, detector-disagreement rule), quantified deepfake-audio indicators (4–8 kHz contrast, pitch jitter, codec/duration preconditions), platform metadata-strip matrix, grid-composite video tradecraft, evidentiary ordering + publication floor, MOVINT durable identifiers (ICAO hex/IMO/LEI) + dark-fleet verification gates + Equasis. people-investigation.md: pivot-priority ladder + 6 FP clustering traps, graph edge-provenance/temporal discipline + confirmed-only test, registry-variance corporate doctrine (company-number rule, charges, officer pivots, GLEIF, shell score), obfuscation-signal table, data-broker epistemics + FCRA gate, username-enum epistemics (cross-tool independence, distinctiveness grading, Holehe/Sherlock/Telegram/TikTok traps, GHunt sidecars), X/Twitter identifier persistence + memory.lol, Strava OSINT with ethics gate, investigator attribution surface + proportionate-posture tiers + 2026 platform access currency. `references/recon-pipeline.md`: §8.2 CORS proxy chain, §8.3 11-source subdomain/endpoint registry with Common Crawl dynamic index resolution, §8.4 persistent recon & delta diffing (stable store, body-hash wildcard detection, passive/active split), Shodan C2 query dictionary, Certstream+Levenshtein new-cert watch, SHARES_NS_WITH/SHARES_MX_WITH edges, Stage 5.1 CLI confirmation chain (httpx→naabu→nuclei→ffuf→byp4xx). phishing-advanced.md: composite SPF spoofability priority tree + RFC 7208 lookup budget + dead-include takeover, weighted typosquat risk matrix with pHash + takedown template. breach-waf-vuln.md: combolist-vs-breach discriminator + canary technique. email-phone.md: href/display-text mismatch check, auth-pass ≠ benign gate, GHunt enrichment. validators.md: Chinese-platform endpoints (Bilibili/Zhihu/Weibo with required headers + scoring), archive snapshot integrity (capture-spoofing, domain handoff, robots laundering, redundancy rule), source-currency convention with sunset table. wordlists.md: 41-dork Google catalog by risk tier (9 categories) + execution discipline, JARM/favicon pivot notes, suspicious-port watchlist. New scripts: `scripts/smoke_test.sh` (behavioral smoke tests: lint, scanner canaries, catalog-claim regression, README claims, budgets), `scripts/package_strict.sh` (kebab-case zip packager for strict platforms). SKILL.md: changelog relocated here (word headroom), numeric claims corrected (38 asset types, 20 fingerprints, 59 patterns), `license: Apache-2.0` frontmatter, abort/rollback block, router rows for new files. Also in v2.4.0: public-records acquisition loop (FOIA leverage kit + Brazil LAI stack with denial→action tree) in `references/people-investigation.md` §34.5; §53.5 Report Discipline (exposure risk score with independent-evidence combiner + $-loss model + hero tri-state, STIX 2.1 dossier schema, 10-section lead-sheet schema with 5-value verdict scale, prediction matrix + watch signals); claim-type triage for image verification; extended IdP probes (Seamless SSO Negotiate, MDI sensorapi, Okta OAuth client probing); bucket existence-vs-listing ownership gate; app-store impersonation checks; 4 wallet-address patterns in catalog+scanner (63/62); 23 new Tier-1 sources (ransom feeds, wallet clustering, East Asia/Brazil registries, rescue mirrors, MuckRock/RCFP, GDELT/api.data.gov, Equasis, Arctic Shift, memory.lol, GHunt, Fala.BR).
 
 Author: Jaime Restrepo — DragonJAR.
 

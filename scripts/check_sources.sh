@@ -10,10 +10,11 @@
 #   BLOCKED     401 / 403 / 429 — host is up (key wall, bot wall, rate limit)
 #   FLAKY       5xx — host is up but the origin is failing right now
 #   DEAD        404 — the path or the site is gone
-#   UNREACHABLE no response (DNS, TLS, timeout) or non-HTTP status
+#   UNREACHABLE no response (DNS, TLS, timeout)
+#   ERROR       curl/tool failure or an invalid/non-HTTP status (never ALIVE)
 #
-# Exit codes: 0 = no DEAD or UNREACHABLE endpoints, 1 = at least one DEAD,
-#             2 = usage error or at least one UNREACHABLE endpoint (DEAD wins).
+# Exit codes: 0 = no DEAD, UNREACHABLE or ERROR endpoints; 1 = at least one
+#             DEAD; 2 = usage error or failed/incomplete probes (DEAD wins).
 #
 # Usage:
 #   bash scripts/check_sources.sh            # core endpoints
@@ -61,38 +62,95 @@ RELAY_URLS=(
 )
 
 probe() {
-  local url="$1" code cls
-  code=$(curl -4 -s -o /dev/null -w '%{http_code}' -m "$TIMEOUT" -A "$UA" -L "$url" 2>/dev/null)
-  [ -z "$code" ] && code='000'
+  local index="$1" url="$2" code cls rc
+  code=$(curl -s -o /dev/null -w '%{http_code}' -m "$TIMEOUT" -A "$UA" -L "$url" 2>/dev/null)
+  rc=$?
   case "$code" in
-    2*|3*)       cls='ALIVE' ;;
-    401|403|429) cls='BLOCKED' ;;
-    5*)          cls='FLAKY' ;;
-    404)         cls='DEAD' ;;
-    *)           cls='UNREACHABLE' ;;
+    [0-9][0-9][0-9]) ;;
+    *) code='000' ;;
   esac
-  printf '%-12s %-4s %s\n' "$cls" "$code" "$url"
+  if [ "$rc" -ne 0 ]; then
+    case "$rc" in
+      5|6|7|28|35|52|55|56|60) cls='UNREACHABLE' ;;
+      *) cls='ERROR' ;;
+    esac
+  else
+    case "$code" in
+      2[0-9][0-9]|3[0-9][0-9]) cls='ALIVE' ;;
+      401|403|429) cls='BLOCKED' ;;
+      5[0-9][0-9]) cls='FLAKY' ;;
+      404) cls='DEAD' ;;
+      *) cls='ERROR' ;;
+    esac
+  fi
+  printf '%s\t%s\t%s\t%s\n' "$index" "$cls" "$code" "$url"
 }
 
 run_parallel() {
-  local tmp url pids=() rc=0 pid
+  local tmp url pids=() rc=0 pid i=0 j lines got_index cls code got_url expected_url running
+  local -a urls=("$@")
   tmp=$(mktemp -d) || return 2
   trap 'rm -rf "$tmp"' RETURN
   for url in "$@"; do
-    probe "$url" >>"$tmp/out" &
-    pids+=("$!")
-    while [ "$(jobs -rp | wc -l)" -ge "$PAR" ]; do sleep 0.2; done
+    i=$((i + 1))
+    probe "$i" "$url" >"$tmp/result.$i" 2>/dev/null &
+    pid=$!
+    if [ -z "$pid" ]; then
+      echo "ERROR: could not launch probe $i" >&2
+      rc=2
+      continue
+    fi
+    pids+=("$pid")
+    running=$(jobs -rp | wc -l | tr -d ' ') || return 2
+    while [ "$running" -ge "$PAR" ]; do
+      sleep 0.2 || return 2
+      running=$(jobs -rp | wc -l | tr -d ' ') || return 2
+    done
   done
   for pid in "${pids[@]}"; do
     wait "$pid" || rc=2
   done
-  [ "$rc" -eq 0 ] || return "$rc"
-  [ -f "$tmp/out" ] || return 2
-  local measured
-  measured=$(wc -l < "$tmp/out" | tr -d ' ')
-  [ "$measured" -eq "$#" ] || return 2
-  sort "$tmp/out"
+  : > "$tmp/out" || return 2
+  for ((j = 1; j <= i; j++)); do
+    expected_url=${urls[$((j - 1))]}
+    # Every requested endpoint owns exactly one output row. Malformed results
+    # become ERROR rows so partial batches cannot disappear from the summary.
+    if [ ! -f "$tmp/result.$j" ]; then
+      echo "ERROR: missing probe result $j" >&2
+      printf '%-12s %-4s %s\n' ERROR 000 "$expected_url" >> "$tmp/out" || return 2
+      rc=2
+      continue
+    fi
+    lines=$(wc -l < "$tmp/result.$j" | tr -d ' ') || return 2
+    if [ "$lines" -ne 1 ]; then
+      echo "ERROR: probe $j returned $lines result lines" >&2
+      printf '%-12s %-4s %s\n' ERROR 000 "$expected_url" >> "$tmp/out" || return 2
+      rc=2
+      continue
+    fi
+    IFS=$'\t' read -r got_index cls code got_url < "$tmp/result.$j" || {
+      echo "ERROR: probe $j returned an unreadable result" >&2
+      printf '%-12s %-4s %s\n' ERROR 000 "$expected_url" >> "$tmp/out" || return 2
+      rc=2
+      continue
+    }
+    case "$cls" in ALIVE|BLOCKED|FLAKY|DEAD|UNREACHABLE|ERROR) ;; *) cls=ERROR; code=000 ;; esac
+    if [ "$got_index" != "$j" ] || [ "$got_url" != "$expected_url" ] || ! [[ "$code" =~ ^[0-9][0-9][0-9]$ ]]; then
+      echo "ERROR: probe $j returned an invalid or mismatched result" >&2
+      cls=ERROR
+      code=000
+      got_url=$expected_url
+      rc=2
+    fi
+    printf '%-12s %-4s %s\n' "$cls" "$code" "$got_url" >> "$tmp/out" || return 2
+  done
+  sort "$tmp/out" || return 2
+  return "$rc"
 }
+
+for tool in curl awk sed grep sort wc tr mktemp rm sleep; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool not found: $tool" >&2; exit 2; }
+done
 
 MODE='core'
 URLS=()
@@ -118,6 +176,10 @@ done
 if [ "$MODE" = url ]; then
   for url in "${URLS[@]}"; do
     [ -n "$url" ] || { echo "--url must not be empty" >&2; exit 2; }
+    case "$url" in
+      http://*|https://*) ;;
+      *) echo "--url must use http:// or https://" >&2; exit 2 ;;
+    esac
   done
 fi
 
@@ -132,24 +194,27 @@ if [ "${#URLS[@]}" -eq 0 ]; then
 fi
 
 echo "probing ${#URLS[@]} endpoint(s) with timeout ${TIMEOUT}s, ${PAR} in parallel"
-if ! OUT=$(run_parallel "${URLS[@]}"); then
+PROBE_RC=0
+OUT=$(run_parallel "${URLS[@]}") || PROBE_RC=$?
+if [[ -z "$OUT" ]]; then
   echo "[WARN] source probe failed or returned incomplete results — check tools/network and retry" >&2
   exit 2
 fi
 printf '%s\n' "$OUT"
 
-DEAD=$(printf '%s\n' "$OUT" | awk '$1 == "DEAD"' | wc -l | tr -d ' ')
-UNREACHABLE=$(printf '%s\n' "$OUT" | awk '$1 == "UNREACHABLE"' | wc -l | tr -d ' ')
-BLOCKED=$(printf '%s\n' "$OUT" | awk '$1 == "BLOCKED"' | wc -l | tr -d ' ')
+DEAD=$(printf '%s\n' "$OUT" | awk '$1 == "DEAD"' | wc -l | tr -d ' ') || exit 2
+UNREACHABLE=$(printf '%s\n' "$OUT" | awk '$1 == "UNREACHABLE"' | wc -l | tr -d ' ') || exit 2
+ERROR=$(printf '%s\n' "$OUT" | awk '$1 == "ERROR"' | wc -l | tr -d ' ') || exit 2
+BLOCKED=$(printf '%s\n' "$OUT" | awk '$1 == "BLOCKED"' | wc -l | tr -d ' ') || exit 2
 
 echo
-echo "dead=${DEAD} unreachable=${UNREACHABLE} blocked=${BLOCKED}"
+echo "dead=${DEAD} unreachable=${UNREACHABLE} error=${ERROR} blocked=${BLOCKED}"
 if [ "$DEAD" -gt 0 ]; then
   echo "[FAIL] ${DEAD} endpoint(s) are gone — remove them from the skill before shipping"
   exit 1
 fi
-if [ "$UNREACHABLE" -gt 0 ]; then
-  echo "[WARN] ${UNREACHABLE} endpoint(s) unreachable — check network/DNS/TLS and retry before shipping"
+if [ "$UNREACHABLE" -gt 0 ] || [ "$ERROR" -gt 0 ] || [ "$PROBE_RC" -ne 0 ]; then
+  echo "[WARN] ${UNREACHABLE} endpoint(s) unreachable and ${ERROR} tool error(s) — check network/DNS/TLS and retry before shipping"
   exit 2
 fi
 echo "[OK] no dead or unreachable endpoints in this batch"

@@ -1,9 +1,11 @@
-# Secret Pattern Catalog (63 tagged secret patterns — 62 mirrored in scripts/secret_scan.py, 1 catalog-only — plus 10 extraction/identifier helpers; 73 entries total)
+# Secret Pattern Catalog (64 tagged secret patterns — 63 mirrored in scripts/secret_scan.py, 1 catalog-only — plus 10 extraction/identifier helpers; 74 entries total)
 
 ## Usage
 Scan any text (JavaScript, HTML, config files, source code, emails, documents) for these patterns. Each pattern includes severity based on potential impact.
 
-**Executable mirror:** `scripts/secret_scan.py` implements this catalog for `code_exec`-capable agents. Patterns marked *"(with ... context)"* require surrounding context and are catalog-only (too noisy without it); the scanner mirrors the high-signal, context-free subset plus typed contextual variants.
+**Executable mirror contract:** `scripts/secret_scan.py` mirrors every tagged entry by **regex and severity**, except **Microsoft Tenant GUID (LOW)**, which is catalog-only because a bare UUID regex is too noisy. Scanner IDs, categories, and ordering may differ, so the catalog is not a byte-for-byte executable representation. The scanner emits `pattern`, `severity`, `category`, `source`, `line`, `match_redacted`, and `match_sha256`; it never returns the raw match. Exit `0` means the scan completed (including empty input), `2` means invalid usage, and `3` means incomplete coverage due to skipped or inaccessible paths.
+
+The scanner accepts paths or stdin and is a best-effort implementation, not a complete detector. Contextual patterns still require human review of surrounding text; a regex hit is a candidate secret or identifier, not proof of validity.
 
 ## Cloud Providers
 
@@ -49,10 +51,11 @@ Scan any text (JavaScript, HTML, config files, source code, emails, documents) f
 \bgho_[A-Za-z0-9]{36}\b
 ```
 
-### GitHub Server-to-Server Token (HIGH)
+### GitHub Server-to-Server and Refresh Tokens (HIGH)
 ```
 \bgh[usr]_[A-Za-z0-9]{36,}\b
 ```
+Covers server-to-server user tokens (`ghu_`), server-to-server installation tokens (`ghs_`), and refresh tokens (`ghr_`). Treat all three as credential candidates; validate only under the separate gate in `references/validators.md`.
 
 ## Payment
 
@@ -233,6 +236,12 @@ In regex semantics `\"` and `"` are identical (an escaped quote matches a litera
 ```
 \bATATT3xFfGF0[A-Za-z0-9_\-]{180,}\b
 ```
+
+### Postman API Key (CRITICAL)
+```
+\bPMAK-[a-f0-9]{24}-[a-f0-9]{34}\b
+```
+Format confirmed in [secretlint issue 1572](https://github.com/secretlint/secretlint/issues/1572): `PMAK-` + 24 lowercase hex characters + `-` + 34 lowercase hex characters, 64 characters total. Postman does not publish the token grammar in its authentication docs, so this is a third-party-observed format with GitHub Push Protection corroboration, not an official format guarantee. A hit identifies a candidate credential; use the `X-Api-Key` validation gate only when separately authorized.
 
 ### Linear API Key (MEDIUM)
 ```
@@ -439,7 +448,7 @@ site:pypi.org "{internal-package-name}"
 
 ### HTTP Response Block Detection
 
-These patterns detect when a web_scrape or http_request is blocked by anti-bot systems:
+These patterns are **indicators**, not proof, that a response is a block or challenge page. Legitimate pages can contain the same words or headers. Correlate status, headers, body structure, and a control request before classifying a source as blocked.
 
 ```regex
 # Cloudflare challenge page
@@ -466,43 +475,36 @@ cf[-_]connecting[-_]ip|cf[-_]ipcountry|cf[-_]visitor[-_]scheme|cf[-_]worker|x[-_
 
 ### Block Response Classification
 
-| Pattern Category | HTTP Status | Response Headers | Body Indicators | Action |
-|---|---|---|---|---|
-| Cloudflare Challenge | 403, 503 | `cf-ray`, `cf-cache-status` | "Checking your browser", "Just a moment" | Rotate to Google cache (Section 51) |
-| hCaptcha/reCAPTCHA | 200 | None | CAPTCHA iframe, "Verify you are human" | Use alternative source |
-| Generic WAF | 403 | `x-waf-event`, `server: cloudflare` | "Access Denied", "Request Blocked" | Back off, try alternative source |
-| Rate Limit | 429, 503 | `retry-after` | "Too many requests" | Respect wait time, then retry once |
-| JS Challenge | 200, 403 | None | "Enable JavaScript", "Please wait" | Try cached version or alternative |
-| IP Ban | 403 | None | Empty body or generic block | Mark source BLOCKED for this phase |
-
-### Source-Specific Block Detection
-
-| Source | Common Block Method | Detection Pattern | Recommended Fallback |
+| Indicator Class | Possible HTTP Status | Supporting Signals | Action |
 |---|---|---|---|
-| TrueCaller | Cloudflare + JS challenge | `cf-ray` header + "Just a moment" body | Google dork snippets, alternative caller ID sites |
-| NumLookup | Cloudflare | `cf-ray` header + CAPTCHA iframe | Google dork, Sync.me, SpyDialer |
-| Tellows | Cloudflare | `cf-ray` header | Google dork, ShouldIAnswer |
-| crt.sh | Database overload (502/503) | `502 Bad Gateway` | Google dork `site:crt.sh`, web_scrape on cached Google |
-| Wayback CDX | Rate limit | `429 Too Many Requests` | Bing cache, Google cache |
-| rdap.org | Rate limit | `429` or slow response | web_scrape on whois.com, registrar WHOIS |
-| Shodan InternetDB | Rate limit | `429` | FOFA, ZoomEye, CriminalIP |
-| VirusTotal | Rate limit + CAPTCHA | `429` + CAPTCHA | OTX, URLhaus, MalwareBazaar |
-| dnsdumpster.com | CAPTCHA | CAPTCHA iframe | RDAP, SecurityTrails |
-| LinkedIn | Login wall + Cloudflare | `checkpoint` URL, `cf-ray` | Google SERP snippets, public directory |
+| Cloudflare Challenge | 403, 429, 503 | `cf-ray`, `cf-cache-status`, challenge body | Stop; back off; use an official API/UI or an authorized independent source |
+| hCaptcha/reCAPTCHA | 200, 403 | CAPTCHA iframe, human-verification text | Stop; do not solve or bypass the challenge; use another authorized source |
+| Generic WAF | 403 | WAF headers, access-denied body | Mark blocked for this phase; verify with a control request; stop repeated probes |
+| Rate Limit | 429, 503 | `retry-after`, throttling text | Honor `Retry-After`; use bounded exponential backoff with jitter only if retries remain authorized |
+| JS Challenge | 200, 403 | Script challenge, enable-JavaScript text | Use a supported browser only when source terms permit; otherwise stop |
+| IP/Access Restriction | 403 | Empty or generic denial body | Stop; record the source as blocked; do not rotate identities or networks |
 
-### User-Agent Rotation Patterns
+### Source-Specific Block Indicators
 
-When a source blocks based on User-Agent, rotate through these patterns:
+| Source | Possible Block Signal | Permitted Response |
+|---|---|---|
+| TrueCaller | Cloudflare/JS challenge | Treat SERP snippets as discovery only; use another authorized caller-ID source; stop on challenge |
+| NumLookup | Cloudflare or CAPTCHA | Back off; use another authorized source; no challenge bypass |
+| Tellows | Cloudflare challenge | Back off; use another authorized source |
+| crt.sh | 429, 502, 503 | Honor backoff; use an official Certificate Transparency log or another authorized CT source |
+| Wayback CDX | 429 | Honor `Retry-After`; use archive.today or Common Crawl as independent sources when appropriate |
+| rdap.org | 429 or timeout | Back off; query the authoritative registry's RDAP service or WHOIS where available |
+| Shodan InternetDB | 429 | Back off; use another authorized passive internet-scan source |
+| VirusTotal | 429 or CAPTCHA | Back off; use OTX, URLhaus, or MalwareBazaar within their terms |
+| dnsdumpster.com | CAPTCHA | Stop; use RDAP, CT, or another authorized passive-DNS source |
+| LinkedIn | Login wall or challenge | Treat public SERP snippets as discovery only; do not bypass authentication |
 
-```
-Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
-Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
-Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:126.0) Gecko/20100101 Firefox/126.0
-Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15
-Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
-```
+### Rate-Limit and Anti-Evasion Policy
 
-**Rule**: Do NOT rotate User-Agent for sources that block based on IP/TLS fingerprint. Only rotate for simple UA-based blocking. See Section 51 for the full anti-block protocol.
+- Send a truthful, descriptive User-Agent with contact information when the source requests one. Do **not** rotate User-Agent strings, TLS fingerprints, IP addresses, cookies, or identities to evade a block.
+- Honor `Retry-After`. If it is absent, use bounded exponential backoff with jitter and a small retry budget; reduce concurrency before sending more requests.
+- When a block persists, stop that vector, record the status and time, and use an official feed/API or an authorized independent source. A missing result is not evidence of absence.
+- Never solve CAPTCHAs, circumvent access controls, spoof trusted headers, or weaken source protections to complete a lookup.
 
 ### Bitcoin Address - P2PKH (LOW)
 ```
