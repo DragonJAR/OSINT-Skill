@@ -65,7 +65,7 @@ Technique: Reverse email lookup to find associated accounts and profiles.
 - **ShadowDragon SocialNet** — enterprise platform capturing data from 200+ social networks
 - **Social Links SL Professional** — deep analysis across social media, blockchains, messengers, dark web
 - **HARPA AI** (harpa.ai) — browser agent combining automation + AI (GPT, Claude, Gemini, DeepSeek) for social media investigation
-- **UserSearch 2.0** (usersearch.com) — next-gen OSINT platform with AI-powered investigations and enhanced data sources (paid)
+- **[UserSearch](https://usersearch.com/)** — username, email and phone research with premium data sources integrated into one platform. Some username checks need no account; full platform access requires an account and premium data is paid.
 
 ### 18.6 Name Collision Scoring
 When multiple search results share the same name, estimate the probability they refer to different people using this scoring algorithm:
@@ -552,7 +552,7 @@ Consolidate findings across platforms:
 | 1 TRACE | Web | Paid | Comprehensive OSINT investigations |
 | Social Links | Enterprise | Paid | Full-cycle OSINT automation |
 | ShadowDragon | Enterprise | Paid | Social media + dark web monitoring |
-| UserSearch 2.0 | Web | Paid | AI-powered enhanced data sources |
+| [UserSearch](https://usersearch.com/) | Web | Limited free username checks; premium data paid | Username, email and phone research with integrated premium sources; full access requires an account |
 | Trace Labs | Nonprofit | Free | OSINT for missing persons (tracelabs.org) |
 | Nixintel | Blog | Free | Open-source OSINT methodology (nixintel.info) |
 
